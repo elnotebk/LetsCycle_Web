@@ -8,7 +8,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/** API RESTful /api/v1/products: respons JSON {"message", "data"} / {"message", "errors"} dan status code-nya. */
+/**
+ * API RESTful /api/v1/products: respons JSON {"message", "data"} / {"message", "errors"} dan status code-nya.
+ * Semua endpoint dilindungi JWT, jadi tes memakai actingAs($user, 'api'); alur token sungguhan diuji di JwtAuthTest.
+ */
 class ProductApiTest extends TestCase
 {
     use RefreshDatabase;
@@ -42,13 +45,15 @@ class ProductApiTest extends TestCase
         ]);
     }
 
+    /** Masuk sebagai pengguna lewat guard JWT 'api' (setara mengirim header Bearer yang valid). */
     private function login(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(), 'api');
     }
 
     public function test_get_all_products_returns_200(): void
     {
+        $this->login();
         $this->createProduct();
         $this->createProduct(['nama' => 'Pot Tanaman', 'kata_kunci' => 'pot tanaman', 'kategori' => 'rumah']);
 
@@ -61,6 +66,7 @@ class ProductApiTest extends TestCase
 
     public function test_get_all_can_filter_by_category_and_keyword(): void
     {
+        $this->login();
         $this->createProduct();
         $this->createProduct(['nama' => 'Pot Tanaman', 'kata_kunci' => 'pot tanaman hias', 'kategori' => 'rumah']);
 
@@ -123,6 +129,7 @@ class ProductApiTest extends TestCase
 
     public function test_get_detail_returns_200(): void
     {
+        $this->login();
         $product = $this->createProduct();
 
         $this->getJson(self::URL.'/'.$product->id)
@@ -134,10 +141,10 @@ class ProductApiTest extends TestCase
 
     public function test_get_unknown_id_returns_404_as_json(): void
     {
+        $this->login();
         $this->getJson(self::URL.'/999')
             ->assertNotFound()
             ->assertExactJson(['message' => 'Produk tidak ditemukan.']);
-        $this->login();
         $this->putJson(self::URL.'/999', $this->validData())->assertNotFound();
         $this->deleteJson(self::URL.'/999')->assertNotFound()->assertJsonPath('message', 'Produk tidak ditemukan.');
         $this->getJson('/api/v1/tidak-ada')->assertNotFound()->assertExactJson(['message' => 'Alamat API tidak ditemukan.']);
@@ -187,19 +194,19 @@ class ProductApiTest extends TestCase
         $this->getJson(self::URL.'/'.$product->id)->assertNotFound();
     }
 
-    public function test_changing_products_requires_login_but_reading_does_not(): void
+    public function test_every_products_endpoint_requires_a_token(): void
     {
         $product = $this->createProduct();
-        $unauthenticated = ['message' => 'Silakan masuk terlebih dahulu.'];
+        $unauthenticated = ['message' => 'Unauthenticated.'];
 
+        $this->getJson(self::URL)->assertUnauthorized()->assertExactJson($unauthenticated);
+        $this->getJson(self::URL.'/'.$product->id)->assertUnauthorized();
         $this->postJson(self::URL, $this->validData())->assertUnauthorized()->assertExactJson($unauthenticated);
         $this->putJson(self::URL.'/'.$product->id, $this->validData())->assertUnauthorized();
         $this->patchJson(self::URL.'/'.$product->id, ['harga' => 1])->assertUnauthorized();
         $this->deleteJson(self::URL.'/'.$product->id)->assertUnauthorized();
 
         $this->assertDatabaseHas('products', ['id' => $product->id, 'harga' => 45000]);
-        $this->getJson(self::URL)->assertOk();
-        $this->getJson(self::URL.'/'.$product->id)->assertOk();
     }
 
     public function test_server_errors_return_500_json_without_leaking_details(): void
@@ -215,7 +222,7 @@ class ProductApiTest extends TestCase
             ->assertExactJson(['ok' => false, 'pesan' => 'Terjadi kesalahan pada server.']);
     }
 
-    public function test_legacy_marketplace_endpoint_keeps_its_format(): void
+    public function test_legacy_marketplace_endpoint_stays_public_and_keeps_its_format(): void
     {
         $this->createProduct();
 

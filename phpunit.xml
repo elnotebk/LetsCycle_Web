@@ -26,6 +26,8 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
+        <env name="JWT_SECRET" value="kunci-rahasia-khusus-pengujian-letcycle-jangan-dipakai-di-produksi"/>
+        <env name="JWT_TTL" value="60"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

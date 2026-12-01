@@ -33,13 +33,21 @@ return [
     | users are actually retrieved out of your database or other storage
     | system used by the application. Typically, Eloquent is utilized.
     |
-    | Supported: "session"
+    | Supported: "session", "jwt"
+    |
+    | 'web' (sesi + cookie) dipakai halaman web dan endpoint lama /api/*.
+    | 'api' (JWT lewat header Authorization: Bearer) dipakai REST API /api/v1.
     |
     */
 
     'guards' => [
         'web' => [
             'driver' => 'session',
+            'provider' => 'users',
+        ],
+
+        'api' => [
+            'driver' => 'jwt',
             'provider' => 'users',
         ],
     ],

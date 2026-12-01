@@ -7,9 +7,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
 /** Akun pengguna LetCycle (kolom `nama` menggantikan `name` bawaan Laravel). */
-class User extends Authenticatable
+class User extends Authenticatable implements JWTSubject
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -32,6 +33,18 @@ class User extends Authenticatable
             // 'hashed' membuat password otomatis di-hash saat disimpan.
             'password' => 'hashed',
         ];
+    }
+
+    /** Isi klaim `sub` pada JWT: id pengguna. */
+    public function getJWTIdentifier(): mixed
+    {
+        return $this->getKey();
+    }
+
+    /** Klaim tambahan pada payload JWT (jangan pernah memasukkan password atau data rahasia). */
+    public function getJWTCustomClaims(): array
+    {
+        return ['name' => $this->nama];
     }
 
     /** Item keranjang milik pengguna ini. */

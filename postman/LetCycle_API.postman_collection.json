@@ -1,15 +1,25 @@
 {
   "info": {
     "name": "LetCycle API",
-    "description": "Koleksi uji API RESTful produk LetCycle (/api/v1/products).\n\nCara pakai: jalankan `npm start`, impor file ini ke Postman, lalu jalankan folder 0 (Login) lebih dulu, kemudian folder 1 dan 2. Ubah variabel koleksi `baseUrl` bila server tidak di http://127.0.0.1:3000.\n\nGET boleh tanpa login; POST/PUT/PATCH/DELETE butuh login (tanpa login: 401).",
+    "description": "Koleksi uji REST API LetCycle dengan JWT (/api/v1).\n\nCara pakai: jalankan `npm start`, impor file ini ke Postman, lalu jalankan folder 1 sampai 4 berurutan (atau Run collection). Request 'Login (benar)' menyimpan access_token otomatis ke variabel koleksi; semua request lain memakainya sebagai Bearer Token (tab Authorization). Ubah variabel `baseUrl` bila server tidak di http://127.0.0.1:3000.\n\nSetelah folder 4 (logout), token lama tidak berlaku; jalankan 'Login (benar)' lagi untuk mengulang.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
-      "name": "0. Login (wajib untuk POST, PUT, PATCH, DELETE)",
+      "name": "1. Auth",
       "item": [
         {
-          "name": "Login akun demo",
+          "name": "Login (benar) -> simpan token",
           "request": {
             "method": "POST",
             "header": [
@@ -23,17 +33,21 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/test/login",
+              "raw": "{{baseUrl}}/api/v1/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "test",
+                "v1",
+                "auth",
                 "login"
               ]
             },
-            "description": "Membuat sesi login (cookie). Postman menyimpan cookie otomatis, jadi request berikutnya sudah masuk. GET produk tidak butuh login.",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "200. access_token disimpan otomatis ke variabel koleksi {{access_token}} dan dipakai sebagai Bearer Token oleh request lain.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"demo@letcycle.test\",\n  \"password\": \"LetCycle2026\"\n}",
@@ -52,7 +66,320 @@
                 "exec": [
                   "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
                   "const json = pm.response.json();",
-                  "pm.test(\"ok = true\", function () { pm.expect(json.ok).to.eql(true); });"
+                  "pm.test(\"token_type bearer, expires_in 3600\", function () { pm.expect(json.token_type).to.eql(\"bearer\"); pm.expect(json.expires_in).to.eql(3600); });",
+                  "pm.test(\"user tanpa password\", function () { pm.expect(json.user).to.have.keys(\"id\", \"name\", \"email\"); });",
+                  "pm.test(\"access_token ada\", function () { pm.expect(json.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"access_token\", json.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login password salah -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "401. Pesan sama dengan email tidak terdaftar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@letcycle.test\",\n  \"password\": \"salah-total\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"message = Email atau password salah.\", function () { pm.expect(json.message).to.eql(\"Email atau password salah.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login email tidak terdaftar -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "401. Pesan sama dengan password salah, supaya tidak membocorkan email yang terdaftar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tidak.ada@letcycle.test\",\n  \"password\": \"LetCycle2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"message = Email atau password salah.\", function () { pm.expect(json.message).to.eql(\"Email atau password salah.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login input kosong -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "422 validasi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"errors email & password\", function () { pm.expect(json.errors).to.have.property(\"email\"); pm.expect(json.errors).to.have.property(\"password\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register akun baru -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "201 + token. Email dibuat unik dengan {{$timestamp}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Penguji Postman\",\n  \"email\": \"penguji.{{$timestamp}}@letcycle.test\",\n  \"password\": \"rahasia123\",\n  \"password_confirmation\": \"rahasia123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"access_token ada\", function () { pm.expect(json.access_token).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me (data pemilik token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "200. Butuh Bearer token."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"data user\", function () { pm.expect(json.data).to.have.keys(\"id\", \"name\", \"email\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh -> token baru",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "200. Token lama masuk blacklist; token baru disimpan otomatis.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"access_token ada\", function () { pm.expect(json.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"access_token\", json.access_token);"
                 ]
               }
             }
@@ -61,7 +388,7 @@
       ]
     },
     {
-      "name": "1. Alur CRUD (jalankan berurutan)",
+      "name": "2. Products (butuh token)",
       "item": [
         {
           "name": "GET semua produk",
@@ -180,7 +507,7 @@
                 "products"
               ]
             },
-            "description": "201 Created. ID produk baru disimpan ke variabel {{productId}} untuk request berikutnya.",
+            "description": "201 Created. ID produk baru disimpan ke {{productId}}.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
@@ -274,7 +601,7 @@
                 "{{productId}}"
               ]
             },
-            "description": "200 OK. PUT mengirim semua kolom wajib (nama, kategori, harga).",
+            "description": "200 OK. PUT mengirim kolom wajib (nama, kategori, harga).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nama\": \"Dompet Kain Perca V2\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 35000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
@@ -395,10 +722,105 @@
       ]
     },
     {
-      "name": "2. Contoh error",
+      "name": "3. Proteksi dan error",
       "item": [
         {
-          "name": "POST data kosong → 422",
+          "name": "GET produk TANPA token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "401. Tab Authorization diset 'No Auth'."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"message = Unauthenticated.\", function () { pm.expect(json.message).to.eql(\"Unauthenticated.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET produk token asal (invalidtoken) -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalidtoken",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "401. Token bukan JWT yang sah."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"message = Token is invalid.\", function () { pm.expect(json.message).to.eql(\"Token is invalid.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST produk TANPA token -> 401",
           "request": {
             "method": "POST",
             "header": [
@@ -422,7 +844,60 @@
                 "products"
               ]
             },
-            "description": "Validasi gagal: {message, errors}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "401",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"message = Unauthenticated.\", function () { pm.expect(json.message).to.eql(\"Unauthenticated.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST data kosong -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "description": "Token valid, tetapi validasi gagal: {message, errors}",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -448,7 +923,7 @@
           ]
         },
         {
-          "name": "POST nama lebih dari 100 karakter → 422",
+          "name": "POST nama lebih dari 100 karakter -> 422",
           "request": {
             "method": "POST",
             "header": [
@@ -498,57 +973,7 @@
           ]
         },
         {
-          "name": "POST harga negatif & URL salah → 422",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/products",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "products"
-              ]
-            },
-            "description": "Validasi gagal",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": -1,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"bukan-url\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
-                  "const json = pm.response.json();",
-                  "pm.test(\"error harga dan gambar\", function () { pm.expect(json.errors).to.have.property(\"harga\"); pm.expect(json.errors).to.have.property(\"gambar\"); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET ID tidak ada → 404",
+          "name": "GET ID tidak ada -> 404",
           "request": {
             "method": "GET",
             "header": [
@@ -583,16 +1008,21 @@
                 "exec": [
                   "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
                   "const json = pm.response.json();",
-                  "pm.test(\"pesan 404\", function () { pm.expect(json.message).to.eql(\"Produk tidak ditemukan.\"); });"
+                  "pm.test(\"message = Produk tidak ditemukan.\", function () { pm.expect(json.message).to.eql(\"Produk tidak ditemukan.\"); });"
                 ]
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "4. Logout",
+      "item": [
         {
-          "name": "PUT ID tidak ada → 404",
+          "name": "Logout -> token tidak berlaku",
           "request": {
-            "method": "PUT",
+            "method": "POST",
             "header": [
               {
                 "key": "Accept",
@@ -604,21 +1034,21 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/products/999999",
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "v1",
-                "products",
-                "999999"
+                "auth",
+                "logout"
               ]
             },
-            "description": "404",
+            "description": "200. Token masuk blacklist.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "raw": "{}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -632,17 +1062,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
-                  "const json = pm.response.json();"
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"message = Berhasil keluar. Token tidak berlaku lagi.\", function () { pm.expect(json.message).to.eql(\"Berhasil keluar. Token tidak berlaku lagi.\"); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "DELETE ID tidak ada → 404",
+          "name": "GET produk dengan token lama -> 401",
           "request": {
-            "method": "DELETE",
+            "method": "GET",
             "header": [
               {
                 "key": "Accept",
@@ -654,18 +1085,17 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/products/999999",
+              "raw": "{{baseUrl}}/api/v1/products",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "v1",
-                "products",
-                "999999"
+                "products"
               ]
             },
-            "description": "404"
+            "description": "401. Token sudah di-logout. Jalankan lagi 'Login (benar)' untuk mendapat token baru."
           },
           "event": [
             {
@@ -673,8 +1103,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
-                  "const json = pm.response.json();"
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"message = Token is invalid.\", function () { pm.expect(json.message).to.eql(\"Token is invalid.\"); });"
                 ]
               }
             }
@@ -687,6 +1118,10 @@
     {
       "key": "baseUrl",
       "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "access_token",
+      "value": ""
     },
     {
       "key": "productId",

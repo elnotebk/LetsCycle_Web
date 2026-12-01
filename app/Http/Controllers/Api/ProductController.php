@@ -10,8 +10,6 @@ use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
 
 /**
  * Produk lewat API.
@@ -19,16 +17,11 @@ use Illuminate\Routing\Controllers\Middleware;
  * - catalog(): GET /api/products — katalog untuk halaman Marketplace; format lama {"ok", "products"}.
  * - sisanya: API RESTful /api/v1/products; format {"message", "data"} dan galat {"message", "errors"}.
  *
- * Membaca (GET) terbuka untuk umum; menambah, mengubah, dan menghapus butuh login.
+ * catalog() terbuka untuk umum; semua endpoint /api/v1 dilindungi JWT (auth:api) di routes/api.php.
  */
-class ProductController extends Controller implements HasMiddleware
+class ProductController extends Controller
 {
     use RespondsWithJson;
-
-    public static function middleware(): array
-    {
-        return [new Middleware('auth', except: ['catalog', 'index', 'show'])];
-    }
 
     /** GET /api/products — dipakai frontend Marketplace (format lama). */
     public function catalog(): JsonResponse

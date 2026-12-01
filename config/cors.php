@@ -22,7 +22,7 @@ return [
         ? []
         : ['#^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$#'],
 
-    'allowed_headers' => ['Accept', 'Content-Type'],
+    'allowed_headers' => ['Accept', 'Content-Type', 'Authorization'],
 
     'exposed_headers' => [],
 

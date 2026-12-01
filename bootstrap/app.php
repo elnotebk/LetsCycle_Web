@@ -3,6 +3,7 @@
 use App\Http\Middleware\RequireJsonBody;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\ApiResponse;
+use App\Support\JwtFailure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -29,12 +31,17 @@ return Application::configure(basePath: dirname(__DIR__))
         // Header keamanan (CSP, dll.) untuk semua respons Laravel.
         $middleware->append(SecurityHeaders::class);
 
-        // API LetCycle memakai sesi login berbasis cookie, jadi grup 'api'
-        // diberi cookie + sesi, dan wajib JSON (pengganti token CSRF; lihat RequireJsonBody).
-        $middleware->api(
-            prepend: [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class],
-            append: [RequireJsonBody::class],
-        );
+        // Endpoint lama (/api/test/*, keranjang, wishlist) memakai sesi login berbasis cookie.
+        // Cookie + sesi hanya dinyalakan lewat grup 'stateful' (dipasang di routes/api.php),
+        // supaya REST API /api/v1 yang memakai JWT tidak membuat sesi sama sekali.
+        $middleware->group('stateful', [
+            EncryptCookies::class,
+            AddQueuedCookiesToResponse::class,
+            StartSession::class,
+        ]);
+
+        // Semua /api: isi permintaan harus JSON (pengganti token CSRF; lihat RequireJsonBody).
+        $middleware->api(append: [RequireJsonBody::class]);
 
         // Tamu yang membuka halaman admin diarahkan ke halaman login yang sudah ada.
         $middleware->redirectGuestsTo('/Dashboard/src/page/login.html');
@@ -75,13 +82,18 @@ return Application::configure(basePath: dirname(__DIR__))
                     ? 'Data yang dikirim tidak valid.'
                     : (string) collect($errors)->flatten()->first();
             } elseif ($e instanceof AuthenticationException) {
-                [$status, $message] = [401, 'Silakan masuk terlebih dahulu.'];
+                // 401. Di /api/v1 pesannya membedakan: tanpa token, token kedaluwarsa, atau token tidak valid.
+                [$status, $message] = [401, ApiResponse::isV1($request) ? JwtFailure::message($request) : 'Silakan masuk terlebih dahulu.'];
             } elseif ($e instanceof NotFoundHttpException) {
                 // 404: route tidak ada, atau findOrFail() tidak menemukan datanya.
                 $missing = $e->getPrevious() instanceof ModelNotFoundException
                     ? (class_basename($e->getPrevious()->getModel()) === 'Product' ? 'Produk' : 'Data')
                     : null;
                 [$status, $message] = [404, $missing !== null ? "{$missing} tidak ditemukan." : 'Alamat API tidak ditemukan.'];
+            } elseif ($e instanceof ThrottleRequestsException) {
+                // 429: terlalu banyak percobaan; header Retry-After memberi tahu kapan boleh mencoba lagi.
+                [$status, $message] = [429, 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.'];
+                $headers = $e->getHeaders();
             } elseif ($e instanceof MethodNotAllowedHttpException) {
                 [$status, $message] = [405, 'Metode permintaan tidak diizinkan.'];
                 $headers = $e->getHeaders();

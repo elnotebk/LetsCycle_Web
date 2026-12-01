@@ -10,11 +10,11 @@ LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari l
 - Keranjang belanja dan daftar favorit (wishlist) untuk pengguna yang sudah masuk.
 - **Kelola Produk** (CRUD: tambah, lihat, ubah, hapus) di `/admin/products`; perubahannya langsung tampil di Marketplace.
 - API Laravel untuk autentikasi, lokasi, produk, keranjang, dan wishlist.
-- **API RESTful produk** di `/api/v1/products` (GET, POST, PUT/PATCH, DELETE) dengan validasi dan respons JSON; koleksi Postman ada di `postman/`.
+- **API RESTful produk** di `/api/v1/products` (GET, POST, PUT/PATCH, DELETE) dengan validasi dan respons JSON, diamankan dengan **JWT** (login API, `Authorization: Bearer`); koleksi Postman ada di `postman/`.
 
 ## Teknologi
 
-- **Laravel 12** (PHP 8.2 atau lebih baru): routing, controller, Eloquent ORM, migration, seeder, validasi, sesi login, dan Blade.
+- **Laravel 12** (PHP 8.2 atau lebih baru): routing, controller, Eloquent ORM, migration, seeder, validasi, sesi login (halaman web), JWT (REST API), dan Blade.
 - **SQLite** (`database/database.sqlite`) sebagai database bawaan; cara pindah ke MySQL ada di bagian [Database](#database-sqlite-dan-pindah-ke-mysql-xampp).
 - HTML dan CSS dengan Tailwind CSS 3 (dibangun lewat Tailwind CLI, bukan Vite).
 - JavaScript ES modules untuk interaksi halaman dan komunikasi API.
@@ -27,12 +27,15 @@ Prasyarat: PHP 8.2+ (ekstensi `pdo_sqlite`, `mbstring`, `openssl`, `tokenizer`, 
 composer install
 cp .env.example .env                  # PowerShell: Copy-Item .env.example .env
 php artisan key:generate
+php artisan jwt:secret --force      # mengisi JWT_SECRET di .env (--force: lewati pertanyaan konfirmasi)
 touch database/database.sqlite        # PowerShell: New-Item database/database.sqlite -ItemType File
 php artisan migrate --seed
 npm install
 npm run build:css
 npm start
 ```
+
+> Jika `composer install` berhenti dengan pesan `ext-sodium is missing`: paket JWT menarik `lcobucci/jwt` yang mendeklarasikan ekstensi `sodium`. Aktifkan `extension=sodium` di `php.ini` (di Laragon: menu PHP, Extensions, centang `sodium`), atau jalankan `composer install --ignore-platform-req=ext-sodium`. Opsi kedua aman untuk LetCycle karena token memakai algoritma HS256 yang tidak membutuhkan sodium.
 
 Buka [http://127.0.0.1:3000](http://127.0.0.1:3000). Halaman utama mengarahkan pengguna ke dashboard LetCycle. `npm start` menjalankan `php artisan serve --host=127.0.0.1 --port=3000`.
 
@@ -100,11 +103,12 @@ app/
     Controllers/
       Api/          Controller API JSON (Auth, Location, Product, Cart, Wishlist)
       Admin/        ProductController: CRUD Kelola Produk
+      Api/V1/       AuthController: register, login, me, logout, refresh (JWT)
       Concerns/     Pembantu bentuk respons JSON {"ok": ...}
     Requests/       Form Request: validasi produk (web dan API) dan Api/ untuk endpoint lama
     Resources/      ProductResource: bentuk JSON API RESTful
     Middleware/     SecurityHeaders (CSP, dll.) dan RequireJsonBody
-  Support/          ApiResponse: bentuk respons galat API
+  Support/          ApiResponse (bentuk respons galat API) dan JwtFailure (pesan 401 token)
   Models/           User, Product, Location, CartItem, Wishlist (Eloquent)
 bootstrap/app.php   Konfigurasi middleware dan penanganan galat
 config/             Konfigurasi Laravel (database, session, cors, ...)
@@ -288,7 +292,7 @@ Browser hanya bisa mengirim `GET` dan `POST` dari form HTML, jadi form edit dan 
 | Hasil sukses | Halaman HTML atau redirect + flash message | JSON `{"message": "...", "data": ...}` |
 | Validasi gagal | Redirect kembali ke form, galat per field, `old()` | JSON `422` `{"message": "...", "errors": {...}}` |
 | Data tidak ada | Halaman 404 | JSON `404` `{"message": "Produk tidak ditemukan."}` |
-| Pelindung | Token CSRF (`@csrf`) | Sesi login + cookie `SameSite=Strict`, body wajib JSON |
+| Pelindung | Token CSRF (`@csrf`) | Token JWT di header `Authorization: Bearer` (lihat Minggu 11) |
 
 Endpoint lama yang dipakai frontend (`/api/products`, `/api/cart`, dan seterusnya) tetap memakai format `{"ok": true, ...}` dan `{"ok": false, "pesan": "..."}` agar JavaScript di `public/` tidak berubah. Pembentukan format galat kedua keluarga endpoint ada di satu tempat: `app/Support/ApiResponse.php`.
 
@@ -298,12 +302,88 @@ Endpoint lama yang dipakai frontend (`/api/products`, `/api/cart`, dan seterusny
 |---|---|---|
 | `200 OK` | Berhasil mengambil, mengubah, atau menghapus | `GET /api/v1/products`, `PUT`, `DELETE` |
 | `201 Created` | Data baru berhasil dibuat | `POST /api/v1/products` (header `Location` menunjuk ke produk baru) |
-| `401 Unauthorized` | Belum login | `POST /api/v1/products` tanpa sesi |
+| `401 Unauthorized` | Belum login: tanpa token, atau token tidak valid | `GET /api/v1/products` tanpa header `Authorization` |
 | `404 Not Found` | Data atau alamat tidak ada | `GET /api/v1/products/999999` |
 | `422 Unprocessable Entity` | Data terkirim tetapi tidak lolos validasi | `POST /api/v1/products` dengan body kosong |
 | `500 Internal Server Error` | Galat di server; detailnya hanya masuk log, tidak dikirim ke klien | `{"message": "Terjadi kesalahan pada server."}` |
 
 Endpoint lama juga memakai `400` (data tidak valid), `409` (email sudah terdaftar, atau jumlah di keranjang melebihi 99), dan `429` (terlalu banyak percobaan masuk).
+
+### Minggu 11 — JWT Authentication
+
+**Authentication** menjawab pertanyaan "siapa kamu?" (membuktikan identitas, misalnya dengan email dan password). Ini berbeda dari *authorization* yang menjawab "kamu boleh melakukan apa?". Minggu ini REST API `/api/v1` diamankan dengan **JWT (JSON Web Token)**: klien login satu kali, menerima token, lalu mengirim token itu di setiap request.
+
+**Session vs Token**
+
+| | Session (halaman web dan endpoint `/api/*` lama) | Token JWT (REST API `/api/v1`) |
+|---|---|---|
+| Status login disimpan di | Server (tabel `sessions`) | Di token itu sendiri; klien yang menyimpannya |
+| Yang dikirim klien | Cookie `letcycle-session` (otomatis oleh browser) | Header `Authorization: Bearer <token>` (diatur klien) |
+| Cocok untuk | Browser: halaman web LetCycle | Postman, aplikasi mobile, aplikasi lain |
+| Logout | Sesi dihapus di server | Token dimasukkan ke *blacklist* sampai kedaluwarsa |
+| Masa berlaku | 8 jam | `JWT_TTL` (60 menit) |
+| Perlindungan CSRF | Perlu (cookie dikirim otomatis); dipakai `SameSite=Strict` dan `@csrf` | Tidak perlu: token tidak dikirim otomatis oleh browser |
+| Guard Laravel | `web` (driver `session`) | `api` (driver `jwt`) |
+
+Keduanya hidup berdampingan: halaman web LetCycle tetap memakai session, sedangkan JWT hanya dipakai REST API `/api/v1`.
+
+**Struktur JWT**
+
+Token berupa tiga bagian yang dipisahkan titik: `header.payload.signature`, masing-masing dikodekan Base64URL.
+
+```text
+eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9 . eyJpc3MiOiJodHRw...ZSI6IkRlbW8ifQ . 3kGx...
+        header                                    payload                    signature
+```
+
+| Bagian | Isi | Contoh (didekode) |
+|---|---|---|
+| Header | Jenis token dan algoritma tanda tangan | `{"typ": "JWT", "alg": "HS256"}` |
+| Payload | Klaim: `sub` (id pengguna), `iat` (waktu dibuat), `exp` (kedaluwarsa), `nbf`, `jti` (id unik token), `iss`, dan klaim tambahan `name` | `{"sub": "1", "exp": 1764583200, "name": "Demo LetCycle", ...}` |
+| Signature | `HMAC-SHA256(header + "." + payload, JWT_SECRET)` | Bukti bahwa isi token belum diubah |
+
+Payload hanya **dikodekan, tidak dienkripsi**: siapa pun bisa membacanya (coba tempel token di jwt.io), jadi jangan menaruh password atau data rahasia di dalamnya. Yang tidak bisa dilakukan orang lain adalah mengubah payload tanpa merusak signature, karena `JWT_SECRET` hanya ada di server (berkas `.env`, tidak pernah masuk Git). Jika `JWT_SECRET` bocor, ganti dengan `php artisan jwt:secret --force`; semua token lama otomatis tidak berlaku.
+
+**Alur**
+
+```text
+User → Login → Laravel verifikasi credential → generate JWT → Client simpan token
+     → Request dengan Authorization: Bearer <token> → Auth Middleware cek token
+     → Controller → Model → Database → JSON Response
+```
+
+1. Klien mengirim `POST /api/v1/auth/login` berisi email dan password.
+2. `Api\V1\AuthController@login` memvalidasi input (`LoginRequest`), mencari pengguna lewat Eloquent, dan mencocokkan password dengan hash di database.
+3. Jika cocok, guard `api` membuat JWT dan mengembalikannya (`access_token`, `token_type`, `expires_in`, `user`).
+4. Klien menyimpan token dan menyertakannya di header setiap request berikutnya.
+5. Middleware `auth:api` (di `routes/api.php`) memeriksa tanda tangan, masa berlaku, dan blacklist token. Jika sah, pengguna dikenali dan request diteruskan ke controller; jika tidak, langsung dijawab `401` JSON tanpa menyentuh controller.
+6. Controller memakai model Eloquent, lalu mengirim JSON.
+
+Rute `/api/v1/products` dan `/api/v1/auth/me|logout|refresh` dibungkus `Route::middleware('auth:api')`, jadi disebut *protected route*. Endpoint lama `GET /api/products` untuk Marketplace tetap publik.
+
+**Arti status code**
+
+| Kode | Arti | Contoh di LetCycle |
+|---|---|---|
+| `401 Unauthorized` | Identitas tidak terbukti: tidak ada token, token salah atau kedaluwarsa, atau email/password salah | `{"message": "Unauthenticated."}`, `{"message": "Token is invalid."}`, `{"message": "Token has expired."}`, `{"message": "Email atau password salah."}` |
+| `422 Unprocessable Entity` | Data terkirim tetapi tidak lolos validasi | Login dengan body kosong; register dengan password kurang dari 8 karakter |
+| `429 Too Many Requests` | Terlalu sering mencoba; lihat header `Retry-After` | Login lebih dari 5 kali per menit untuk email dan IP yang sama |
+
+Pesan login sengaja **sama** untuk email yang tidak terdaftar dan password yang salah, supaya penyerang tidak bisa mengetahui email mana yang terdaftar. Pesan 401 untuk token membedakan tiga penyebab (tanpa token, kedaluwarsa, tidak valid) agar klien tahu langkah berikutnya: login ulang, atau memperbaiki token.
+
+**Konfigurasi dan berkas**
+
+| Berkas | Fungsi |
+|---|---|
+| `.env` | `JWT_SECRET` (kunci tanda tangan, dibuat `php artisan jwt:secret --force`) dan `JWT_TTL` (masa berlaku dalam menit) |
+| `config/auth.php` | Guard `api` dengan driver `jwt`; guard `web` (session) tetap bawaan |
+| `config/jwt.php` | Konfigurasi paket `php-open-source-saver/jwt-auth` (algoritma, blacklist, TTL) |
+| `app/Models/User.php` | Mengimplementasikan `JWTSubject` (`getJWTIdentifier`, `getJWTCustomClaims`); password ada di `$hidden` |
+| `app/Http/Controllers/Api/V1/AuthController.php` | register, login, me, logout, refresh |
+| `app/Http/Requests/V1/` | `LoginRequest`, `RegisterRequest` |
+| `routes/api.php` | Protected route (`auth:api`) dan throttle login |
+| `bootstrap/app.php`, `app/Support/JwtFailure.php` | Mengubah galat autentikasi menjadi JSON 401 dengan pesan yang tepat |
+| `tests/Feature/JwtAuthTest.php` | Tes login, token, protected route, logout, dan register |
 
 ## Endpoint
 
@@ -322,20 +402,45 @@ Halaman Kelola Produk (butuh login): `GET /admin/products`, `GET /admin/products
 
 Untuk `POST /api/cart/add`, body `{"productId": 1}` menambah satu unit; tambahkan `"qty": 3` untuk menambah beberapa unit sekaligus (1–99).
 
-### API RESTful produk — `/api/v1/products`
+### REST API `/api/v1` (JWT)
 
-Format sukses `{"message": "...", "data": ...}`; format galat `{"message": "...", "errors": {"kolom": ["..."]}}`. `GET` terbuka untuk umum; `POST`, `PUT`, `PATCH`, dan `DELETE` memerlukan login (sesi), tanpa login dibalas `401`. Kirim header `Content-Type: application/json` dan `Accept: application/json` untuk request yang membawa body.
+Format sukses `{"message": "...", "data": ...}`; format galat `{"message": "...", "errors": {"kolom": ["..."]}}`. **Semua endpoint di bawah, kecuali register dan login, memerlukan token** di header `Authorization: Bearer <access_token>`. Kirim juga `Content-Type: application/json` dan `Accept: application/json`.
 
-| Method | URL | Keterangan | Contoh body | Status |
+**Auth**
+
+| Method | URL | Token? | Contoh body | Status |
 |---|---|---|---|---|
-| `GET` | `/api/v1/products` | Semua produk. Filter opsional `?kategori=rumah&q=pot` | — | `200` |
-| `POST` | `/api/v1/products` | Tambah produk | `{"nama": "Dompet Kain Perca", "kategori": "aksesoris", "harga": 30000, "label": "Upcycle", "gambar": "https://images.unsplash.com/photo-1597484661643-2f5fef640dd1"}` | `201`, `401`, `422` |
-| `GET` | `/api/v1/products/{id}` | Detail satu produk | — | `200`, `404` |
-| `PUT` | `/api/v1/products/{id}` | Ubah produk (kolom wajib harus lengkap) | `{"nama": "Dompet Baru", "kategori": "aksesoris", "harga": 35000}` | `200`, `401`, `404`, `422` |
-| `PATCH` | `/api/v1/products/{id}` | Ubah sebagian kolom | `{"harga": 40000}` | `200`, `401`, `404`, `422` |
-| `DELETE` | `/api/v1/products/{id}` | Hapus produk | — | `200`, `401`, `404` |
+| `POST` | `/api/v1/auth/register` | Tidak | `{"name": "Budi", "email": "budi@example.com", "password": "rahasia123", "password_confirmation": "rahasia123"}` | `201`, `422`, `429` |
+| `POST` | `/api/v1/auth/login` | Tidak | `{"email": "demo@letcycle.test", "password": "LetCycle2026"}` | `200`, `401`, `422`, `429` |
+| `GET` | `/api/v1/auth/me` | Ya | — | `200`, `401` |
+| `POST` | `/api/v1/auth/refresh` | Ya | — | `200`, `401` |
+| `POST` | `/api/v1/auth/logout` | Ya | — | `200`, `401` |
 
-Contoh respons `422` untuk `POST` dengan body `{}`:
+Respons `register` (201) dan `login` (200) berbentuk:
+
+```json
+{
+  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "user": { "id": 1, "name": "Demo LetCycle", "email": "demo@letcycle.test" }
+}
+```
+
+`expires_in` dalam detik. `refresh` menukar token yang masih berlaku dengan token baru (token lama langsung tidak berlaku); `logout` membuat token yang dipakai tidak berlaku lagi.
+
+**Produk**
+
+| Method | URL | Token? | Keterangan | Contoh body | Status |
+|---|---|---|---|---|---|
+| `GET` | `/api/v1/products` | Ya | Semua produk. Filter opsional `?kategori=rumah&q=pot` | — | `200`, `401` |
+| `POST` | `/api/v1/products` | Ya | Tambah produk | `{"nama": "Dompet Kain Perca", "kategori": "aksesoris", "harga": 30000, "label": "Upcycle", "gambar": "https://images.unsplash.com/photo-1597484661643-2f5fef640dd1"}` | `201`, `401`, `422` |
+| `GET` | `/api/v1/products/{id}` | Ya | Detail satu produk | — | `200`, `401`, `404` |
+| `PUT` | `/api/v1/products/{id}` | Ya | Ubah produk (kolom wajib harus lengkap) | `{"nama": "Dompet Baru", "kategori": "aksesoris", "harga": 35000}` | `200`, `401`, `404`, `422` |
+| `PATCH` | `/api/v1/products/{id}` | Ya | Ubah sebagian kolom | `{"harga": 40000}` | `200`, `401`, `404`, `422` |
+| `DELETE` | `/api/v1/products/{id}` | Ya | Hapus produk | — | `200`, `401`, `404` |
+
+Contoh respons `422` untuk `POST /api/v1/products` dengan body `{}`:
 
 ```json
 {
@@ -352,23 +457,29 @@ Contoh respons `422` untuk `POST` dengan body `{}`:
 
 1. Jalankan aplikasi dengan `npm start`.
 2. Impor `postman/LetCycle_API.postman_collection.json` (Insomnia juga bisa mengimpor format ini).
-3. Jalankan folder **0. Login** lebih dulu (akun demo) agar sesi login tersimpan sebagai cookie.
-4. Jalankan folder **1. Alur CRUD** berurutan: GET semua, POST (ID produk baru otomatis tersimpan di variabel `productId`), GET detail, PUT, PATCH, DELETE. Lalu folder **2. Contoh error** untuk `422` dan `404`. Setiap request sudah berisi skrip pengecekan status code.
-5. Ubah variabel koleksi `baseUrl` jika server tidak berjalan di `http://127.0.0.1:3000`.
+3. Jalankan request **Login (benar)** (akun demo). Script Tests menyimpan `access_token` otomatis ke variabel koleksi, dan seluruh koleksi memakainya sebagai Bearer Token.
+4. Untuk melakukannya manual: salin nilai `access_token` dari respons login, buka tab **Authorization** pada request, pilih tipe **Bearer Token**, lalu tempel token. Kirim `GET /api/v1/products`: hasilnya `200`.
+5. Coba tanpa token (tipe Authorization **No Auth**): `401` `Unauthenticated.` Coba dengan token asal (`invalidtoken`): `401` `Token is invalid.`
+6. Jalankan folder **1. Auth** sampai **4. Logout** berurutan (atau Run collection). Setiap request sudah berisi skrip pengecekan status code. Ubah variabel `baseUrl` jika server tidak berjalan di `http://127.0.0.1:3000`.
 
-Tanpa Postman, lewat curl (`-c`/`-b` menyimpan cookie login):
+Tanpa Postman, lewat curl:
 
 ```bash
-curl -c cookie.txt -H "Content-Type: application/json" -d '{"email":"demo@letcycle.test","password":"LetCycle2026"}' http://127.0.0.1:3000/api/test/login
-curl -b cookie.txt -H "Content-Type: application/json" -d '{"nama":"Dompet","kategori":"aksesoris","harga":30000}' http://127.0.0.1:3000/api/v1/products
-curl http://127.0.0.1:3000/api/v1/products/999999
+# 1. Login, ambil access_token dari respons
+curl -H "Content-Type: application/json" -d '{"email":"demo@letcycle.test","password":"LetCycle2026"}' http://127.0.0.1:3000/api/v1/auth/login
+# 2. Akses API dengan token (200)
+curl -H "Authorization: Bearer <access_token>" http://127.0.0.1:3000/api/v1/products
+# 3. Tanpa token (401) dan dengan token asal (401)
+curl http://127.0.0.1:3000/api/v1/products
+curl -H "Authorization: Bearer invalidtoken" http://127.0.0.1:3000/api/v1/products
 ```
 
 **Menguji otomatis**
 
 ```bash
 php artisan test                         # semua tes
-php artisan test --filter=ProductApiTest # hanya API produk
+php artisan test --filter=JwtAuthTest    # hanya login dan proteksi JWT
+php artisan test --filter=ProductApiTest # hanya CRUD produk
 ```
 
-`tests/Feature/ProductApiTest.php` mencakup GET semua (200), POST valid (201), POST kosong (422), nama lebih dari 100 karakter (422), GET detail (200), ID tidak ada (404), PUT (200), PATCH, DELETE (200), akses tanpa login (401), dan galat server (500).
+`tests/Feature/JwtAuthTest.php` mencakup login benar (200), password salah (401), email tidak ada (401), input kosong (422), batas percobaan (429), produk tanpa token (401), token invalid (401), token kedaluwarsa (401), token valid (200), logout lalu token lama dipakai (401), refresh, dan register (201). `tests/Feature/ProductApiTest.php` menguji CRUD produk memakai `actingAs($user, 'api')`.
