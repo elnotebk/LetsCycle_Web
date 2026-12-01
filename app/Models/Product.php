@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -28,6 +29,26 @@ class Product extends Model
             'rating' => 'float',
             'ulasan' => 'integer',
         ];
+    }
+
+    /** Filter untuk GET /api/v1/products?kategori=&q= (keduanya opsional). */
+    public function scopeFilter(Builder $query, ?string $kategori, ?string $keyword): void
+    {
+        $kategori = mb_strtolower(trim((string) $kategori));
+        $keyword = mb_strtolower(trim((string) $keyword));
+
+        if ($kategori !== '') {
+            $query->where('kategori', $kategori);
+        }
+
+        if ($keyword !== '') {
+            // '!' menjadi karakter escape supaya % dan _ dari pengguna dibaca apa adanya.
+            $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $keyword).'%';
+            $query->where(function (Builder $q) use ($like): void {
+                $q->whereRaw("LOWER(nama) LIKE ? ESCAPE '!'", [$like])
+                    ->orWhereRaw("LOWER(kata_kunci) LIKE ? ESCAPE '!'", [$like]);
+            });
+        }
     }
 
     public function cartItems(): HasMany

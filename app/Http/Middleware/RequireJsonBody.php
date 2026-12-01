@@ -2,39 +2,38 @@
 
 namespace App\Http\Middleware;
 
-use App\Http\Controllers\Concerns\RespondsWithJson;
+use App\Support\ApiResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Untuk API: permintaan yang mengubah data harus berupa JSON kecil.
+ * Untuk API: permintaan yang membawa isi (body) harus berupa JSON objek yang kecil.
  * Bersama cookie SameSite=Strict, ini menjaga API dari permintaan lintas situs
  * tanpa token CSRF (frontend memakai fetch, bukan form HTML).
+ * Permintaan tanpa isi (mis. DELETE atau logout) diteruskan apa adanya.
  */
 class RequireJsonBody
 {
-    use RespondsWithJson;
-
     private const MAXIMUM_BODY_SIZE = 8192;
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethodSafe()) {
+        $body = $request->getContent();
+        if ($request->isMethodSafe() || $body === '') {
             return $next($request);
         }
 
         if (! $request->isJson()) {
-            return $this->error(415, 'Format data harus JSON.');
+            return ApiResponse::error($request, 415, 'Format data harus JSON.');
         }
-
-        $body = $request->getContent();
         if (strlen($body) > self::MAXIMUM_BODY_SIZE) {
-            return $this->error(413, 'Ukuran data terlalu besar.');
+            return ApiResponse::error($request, 413, 'Ukuran data terlalu besar.');
         }
-        // Body kosong boleh (mis. logout); bila ada isinya, harus objek JSON yang valid.
-        if ($body !== '' && ! is_object(json_decode($body, false, 16))) {
-            return $this->error(400, 'Format data tidak valid.');
+        // Objek JSON ({...}) atau "data kosong" ([]) yang lazim dikirim klien HTTP.
+        $decoded = json_decode($body, false, 16);
+        if (! is_object($decoded) && $decoded !== []) {
+            return ApiResponse::error($request, 400, 'Format data tidak valid.');
         }
 
         return $next($request);

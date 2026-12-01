@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\AddToCartRequest;
+use App\Http\Requests\Api\RemoveFromCartRequest;
 use App\Models\CartItem;
-use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Keranjang belanja milik pengguna yang sedang masuk. */
+/** Keranjang belanja milik pengguna yang sedang masuk. Input divalidasi oleh Form Request. */
 class CartController extends Controller
 {
     use RespondsWithJson;
@@ -21,33 +22,30 @@ class CartController extends Controller
         return $this->cartResponse($request->user());
     }
 
-    /** POST /api/cart/add — menambah satu unit produk. */
-    public function add(Request $request): JsonResponse
+    /** POST /api/cart/add — menambah produk (satu unit, atau sejumlah `qty` bila dikirim). */
+    public function add(AddToCartRequest $request): JsonResponse
     {
         $user = $request->user();
-        $product = Product::find($this->productId($request));
-        if ($product === null) {
-            return $this->error(404, 'Produk tidak ditemukan.');
-        }
+        $qty = $request->validated('qty', 1);
 
         $item = CartItem::firstOrCreate(
-            ['user_id' => $user->id, 'product_id' => $product->id],
+            ['user_id' => $user->id, 'product_id' => $request->validated('productId')],
             ['qty' => 0],
         );
-        if ($item->qty >= CartItem::MAX_QTY) {
+        if ($item->qty + $qty > CartItem::MAX_QTY) {
             return $this->error(409, 'Jumlah produk di keranjang sudah maksimal.');
         }
-        $item->increment('qty');
+        $item->increment('qty', $qty);
 
         return $this->cartResponse($user);
     }
 
     /** POST /api/cart/remove — menghapus produk dari keranjang. */
-    public function remove(Request $request): JsonResponse
+    public function remove(RemoveFromCartRequest $request): JsonResponse
     {
         $user = $request->user();
         CartItem::where('user_id', $user->id)
-            ->where('product_id', $this->productId($request))
+            ->where('product_id', $request->validated('productId'))
             ->delete();
 
         return $this->cartResponse($user);
@@ -62,15 +60,5 @@ class CartController extends Controller
             ->values();
 
         return $this->success(['cart' => ['items' => $items]]);
-    }
-
-    private function productId(Request $request): int
-    {
-        $productId = $request->json('productId');
-        if (! is_int($productId)) {
-            $this->fail(400, 'Produk tidak valid.');
-        }
-
-        return $productId;
     }
 }

@@ -2,15 +2,18 @@
 
 use App\Http\Middleware\RequireJsonBody;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -50,31 +53,46 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Galat untuk /api/* selalu berupa JSON {"ok": false, "pesan": "..."}.
+        // Galat untuk /api/* selalu berupa JSON, tidak pernah halaman HTML atau redirect.
+        // Bentuknya ditentukan ApiResponse::error(): format lama untuk /api/*, RESTful untuk /api/v1/*.
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request, Throwable $e): bool => $request->is('api/*') || $request->expectsJson(),
         );
 
         $exceptions->render(function (Throwable $e, Request $request) {
+            // Respons yang sudah jadi (mis. dari Form Request lama) dikirim apa adanya.
             if (! $request->is('api/*') || $e instanceof HttpResponseException) {
                 return null;
             }
 
-            $headers = ['Cache-Control' => 'no-store'];
-            if ($e instanceof AuthenticationException) {
+            $errors = null;
+            $headers = [];
+            if ($e instanceof ValidationException) {
+                // 422: validasi gagal. Frontend lama cukup menerima pesan galat pertama.
+                $status = 422;
+                $errors = $e->errors();
+                $message = ApiResponse::isV1($request)
+                    ? 'Data yang dikirim tidak valid.'
+                    : (string) collect($errors)->flatten()->first();
+            } elseif ($e instanceof AuthenticationException) {
                 [$status, $message] = [401, 'Silakan masuk terlebih dahulu.'];
             } elseif ($e instanceof NotFoundHttpException) {
-                [$status, $message] = [404, 'Alamat API tidak ditemukan.'];
+                // 404: route tidak ada, atau findOrFail() tidak menemukan datanya.
+                $missing = $e->getPrevious() instanceof ModelNotFoundException
+                    ? (class_basename($e->getPrevious()->getModel()) === 'Product' ? 'Produk' : 'Data')
+                    : null;
+                [$status, $message] = [404, $missing !== null ? "{$missing} tidak ditemukan." : 'Alamat API tidak ditemukan.'];
             } elseif ($e instanceof MethodNotAllowedHttpException) {
                 [$status, $message] = [405, 'Metode permintaan tidak diizinkan.'];
-                $headers += $e->getHeaders();
+                $headers = $e->getHeaders();
             } elseif ($e instanceof HttpExceptionInterface) {
                 [$status, $message] = [$e->getStatusCode(), $e->getMessage() ?: 'Permintaan tidak dapat diproses.'];
-                $headers += $e->getHeaders();
+                $headers = $e->getHeaders();
             } else {
+                // 500: detail galat hanya masuk log, tidak dikirim ke klien.
                 [$status, $message] = [500, 'Terjadi kesalahan pada server.'];
             }
 
-            return response()->json(['ok' => false, 'pesan' => $message], $status, $headers, JSON_UNESCAPED_UNICODE);
+            return ApiResponse::error($request, $status, $message, $errors, $headers);
         });
     })->create();

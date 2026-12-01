@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\LoginRequest;
+use App\Http\Requests\Api\RegisterRequest;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -11,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Validator;
 
 /** Pendaftaran, login, logout, dan data akun yang sedang masuk (sesi Laravel). */
 class AuthController extends Controller
@@ -21,22 +22,9 @@ class AuthController extends Controller
     private const LOGIN_WINDOW_SECONDS = 15 * 60;
 
     /** POST /api/test/register */
-    public function register(Request $request): JsonResponse
+    public function register(RegisterRequest $request): JsonResponse
     {
-        $input = [
-            'nama' => trim($this->text($request, 'nama')),
-            'email' => $this->normalizeEmail($this->text($request, 'email')),
-            'password' => $this->text($request, 'password'),
-        ];
-
-        $valid = Validator::make($input, [
-            'nama' => ['required', 'string', 'min:2', 'max:60'],
-            'email' => ['required', 'string', 'max:254', 'email'],
-            'password' => ['required', 'string', 'min:8', 'max:128'],
-        ])->passes();
-        if (! $valid) {
-            return $this->error(400, 'Data pendaftaran tidak valid.');
-        }
+        $input = $request->validated();
 
         if (! $this->allowAttempt('register-ip:'.$request->ip(), 20, 60 * 60)) {
             return $this->error(429, 'Terlalu banyak pendaftaran. Coba lagi nanti.');
@@ -57,10 +45,9 @@ class AuthController extends Controller
     }
 
     /** POST /api/test/login */
-    public function login(Request $request): JsonResponse
+    public function login(LoginRequest $request): JsonResponse
     {
-        $email = $this->normalizeEmail($this->text($request, 'email'));
-        $password = $this->text($request, 'password');
+        ['email' => $email, 'password' => $password] = $request->validated();
 
         if (! $this->allowAttempt('login-email:'.sha1($email), 10, self::LOGIN_WINDOW_SECONDS)
             || ! $this->allowAttempt('login-ip:'.$request->ip(), 100, self::LOGIN_WINDOW_SECONDS)) {
@@ -115,17 +102,5 @@ class AuthController extends Controller
         RateLimiter::hit($key, $windowSeconds);
 
         return true;
-    }
-
-    private function text(Request $request, string $name): string
-    {
-        $value = $request->input($name);
-
-        return is_string($value) ? $value : '';
-    }
-
-    private function normalizeEmail(string $email): string
-    {
-        return mb_strtolower(trim($email));
     }
 }

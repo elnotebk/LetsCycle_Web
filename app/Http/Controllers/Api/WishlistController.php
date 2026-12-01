@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Controllers\Controller;
-use App\Models\Product;
+use App\Http\Requests\Api\ToggleWishlistRequest;
 use App\Models\User;
 use App\Models\Wishlist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Daftar favorit milik pengguna yang sedang masuk. */
+/** Daftar favorit milik pengguna yang sedang masuk. Input divalidasi oleh Form Request. */
 class WishlistController extends Controller
 {
     use RespondsWithJson;
@@ -22,24 +22,16 @@ class WishlistController extends Controller
     }
 
     /** POST /api/wishlist/toggle — menambah produk ke favorit, atau menghapusnya bila sudah ada. */
-    public function toggle(Request $request): JsonResponse
+    public function toggle(ToggleWishlistRequest $request): JsonResponse
     {
         $user = $request->user();
-        $productId = $request->json('productId');
-        if (! is_int($productId)) {
-            return $this->error(400, 'Produk tidak valid.');
-        }
+        $productId = $request->validated('productId');
 
-        $product = Product::find($productId);
-        if ($product === null) {
-            return $this->error(404, 'Produk tidak ditemukan.');
-        }
-
-        $existing = Wishlist::where('user_id', $user->id)->where('product_id', $product->id)->first();
+        $existing = Wishlist::where('user_id', $user->id)->where('product_id', $productId)->first();
         if ($existing !== null) {
             $existing->delete();
         } else {
-            Wishlist::create(['user_id' => $user->id, 'product_id' => $product->id]);
+            Wishlist::create(['user_id' => $user->id, 'product_id' => $productId]);
         }
 
         return $this->wishlistResponse($user);

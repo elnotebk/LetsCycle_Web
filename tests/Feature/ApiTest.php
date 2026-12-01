@@ -146,6 +146,31 @@ class ApiTest extends TestCase
             ->assertExactJson(['ok' => true, 'cart' => ['items' => []]]);
     }
 
+    public function test_cart_add_accepts_an_optional_quantity_of_at_least_one(): void
+    {
+        $product = $this->product();
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson('/api/cart/add', ['productId' => $product->id, 'qty' => 3])
+            ->assertExactJson(['ok' => true, 'cart' => ['items' => [['productId' => $product->id, 'quantity' => 3]]]]);
+
+        foreach ([0, -2, '2', 100] as $badQty) {
+            $this->postJson('/api/cart/add', ['productId' => $product->id, 'qty' => $badQty])
+                ->assertStatus(400)
+                ->assertJsonPath('ok', false);
+        }
+        $this->postJson('/api/cart/add', [])->assertStatus(400)->assertJsonPath('pesan', 'Produk tidak valid.');
+        $this->postJson('/api/cart/remove', ['productId' => 'x'])->assertStatus(400);
+    }
+
+    public function test_login_requires_email_and_password(): void
+    {
+        $this->postJson('/api/test/login', ['email' => 'demo@letcycle.test'])
+            ->assertStatus(400)
+            ->assertExactJson(['ok' => false, 'pesan' => 'Email dan password wajib diisi.']);
+        $this->postJson('/api/test/login', [])->assertStatus(400);
+    }
+
     public function test_wishlist_toggles_a_product(): void
     {
         $user = User::factory()->create();

@@ -1,0 +1,696 @@
+{
+  "info": {
+    "name": "LetCycle API",
+    "description": "Koleksi uji API RESTful produk LetCycle (/api/v1/products).\n\nCara pakai: jalankan `npm start`, impor file ini ke Postman, lalu jalankan folder 0 (Login) lebih dulu, kemudian folder 1 dan 2. Ubah variabel koleksi `baseUrl` bila server tidak di http://127.0.0.1:3000.\n\nGET boleh tanpa login; POST/PUT/PATCH/DELETE butuh login (tanpa login: 401).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Login (wajib untuk POST, PUT, PATCH, DELETE)",
+      "item": [
+        {
+          "name": "Login akun demo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test",
+                "login"
+              ]
+            },
+            "description": "Membuat sesi login (cookie). Postman menyimpan cookie otomatis, jadi request berikutnya sudah masuk. GET produk tidak butuh login.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@letcycle.test\",\n  \"password\": \"LetCycle2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ok = true\", function () { pm.expect(json.ok).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Alur CRUD (jalankan berurutan)",
+      "item": [
+        {
+          "name": "GET semua produk",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "description": "200 OK. Opsional: ?kategori= dan ?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"data berupa array\", function () { pm.expect(json.data).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET semua produk (filter kategori & q)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products?kategori=rumah&q=pot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "rumah"
+                },
+                {
+                  "key": "q",
+                  "value": "pot"
+                }
+              ]
+            },
+            "description": "Filter ?kategori=rumah&q=pot"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"semua hasil berkategori rumah\", function () { json.data.forEach(p => pm.expect(p.kategori).to.eql(\"rumah\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST tambah produk",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "description": "201 Created. ID produk baru disimpan ke variabel {{productId}} untuk request berikutnya.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"data.id ada\", function () { pm.expect(json.data.id).to.be.a(\"number\"); });",
+                  "pm.collectionVariables.set(\"productId\", json.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET detail produk",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "200 OK"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"nama sesuai\", function () { pm.expect(json.data.nama).to.eql(\"Dompet Kain Perca\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT ubah produk (data lengkap)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "200 OK. PUT mengirim semua kolom wajib (nama, kategori, harga).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca V2\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 35000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"harga berubah\", function () { pm.expect(json.data.harga).to.eql(35000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH ubah sebagian kolom",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "200 OK. PATCH hanya mengirim kolom yang berubah.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"harga\": 40000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"harga 40000, nama tetap\", function () { pm.expect(json.data.harga).to.eql(40000); pm.expect(json.data.nama).to.eql(\"Dompet Kain Perca V2\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE hapus produk",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "200 OK"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"data berisi produk yang dihapus\", function () { pm.expect(json.data.id).to.eql(pm.collectionVariables.get(\"productId\")); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Contoh error",
+      "item": [
+        {
+          "name": "POST data kosong → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "description": "Validasi gagal: {message, errors}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"ada errors per kolom\", function () { pm.expect(json.errors).to.have.property(\"nama\"); pm.expect(json.errors).to.have.property(\"kategori\"); pm.expect(json.errors).to.have.property(\"harga\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST nama lebih dari 100 karakter → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "description": "Validasi gagal",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"pesan maksimal 100 karakter\", function () { pm.expect(json.errors.nama[0]).to.eql(\"Nama produk maksimal 100 karakter.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST harga negatif & URL salah → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            },
+            "description": "Validasi gagal",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": -1,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"bukan-url\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"error harga dan gambar\", function () { pm.expect(json.errors).to.have.property(\"harga\"); pm.expect(json.errors).to.have.property(\"gambar\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET ID tidak ada → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "999999"
+              ]
+            },
+            "description": "404 dalam JSON, bukan halaman HTML"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"pesan 404\", function () { pm.expect(json.message).to.eql(\"Produk tidak ditemukan.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT ID tidak ada → 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "999999"
+              ]
+            },
+            "description": "404",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE ID tidak ada → 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "999999"
+              ]
+            },
+            "description": "404"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "productId",
+      "value": ""
+    }
+  ]
+}

@@ -76,6 +76,21 @@ class AdminProductTest extends TestCase
         $this->assertSame(0, Product::count());
     }
 
+    public function test_form_shows_indonesian_errors_under_fields_and_keeps_old_input(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->from('/admin/products/create')
+            ->post('/admin/products', $this->validData(['nama' => str_repeat('a', 101), 'harga' => 12345, 'kategori' => '']))
+            ->assertRedirect('/admin/products/create');
+
+        $this->get('/admin/products/create')
+            ->assertSee('Nama produk maksimal 100 karakter.')
+            ->assertSee('Kategori wajib diisi.')
+            ->assertSee('value="12345"', false)
+            ->assertSee('value="Upcycle"', false);
+    }
+
     public function test_edit_and_update_change_the_product(): void
     {
         $product = Product::create($this->validData() + ['kata_kunci' => 'dompet']);
