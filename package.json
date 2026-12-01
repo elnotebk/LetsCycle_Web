@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "php -S 127.0.0.1:3000 -t public router.php",
+    "start": "php artisan serve --host=127.0.0.1 --port=3000",
     "build:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify",
     "watch:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --watch"
   },

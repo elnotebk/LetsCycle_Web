@@ -1,5 +1,37 @@
+# Dependensi
+/vendor/
 node_modules/
+
+# Konfigurasi dan database lokal (tiap komputer punya sendiri)
+.env
+.env.backup
+.env.production
+/database/database.sqlite
+/database/database.sqlite-journal
+
+# Data awal: hanya berkas sumber seeder yang dilacak
 data/*
 !data/locations.txt
 !data/products.txt
-.runtime/
+
+# Laravel
+*.log
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
+/auth.json
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+Homestead.json
+Homestead.yaml
+
+# Editor / sistem operasi
+.DS_Store
+Thumbs.db
+/.fleet
+/.idea
+/.nova
+/.zed

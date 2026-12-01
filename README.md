@@ -1,6 +1,6 @@
 # LetCycle
 
-LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari lokasi penukaran sampah dan menjelajahi produk di marketplace. Aplikasi ini memiliki antarmuka web berbasis HTML, CSS, dan JavaScript, serta backend PHP yang menyediakan API untuk data dan interaksi pengguna.
+LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari lokasi penukaran sampah dan menjelajahi produk di marketplace. Antarmuka web dibuat dengan HTML, Tailwind CSS, dan JavaScript; backend-nya memakai **Laravel** dengan database **SQLite** (bisa dipindah ke MySQL), dan menyediakan API JSON untuk data serta interaksi pengguna.
 
 ## Fitur
 
@@ -8,69 +8,151 @@ LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari l
 - Pencarian lokasi penukaran sampah berdasarkan kata kunci dan kota, dilengkapi peta.
 - Katalog produk marketplace.
 - Keranjang belanja dan daftar favorit (wishlist) untuk pengguna yang sudah masuk.
-- API PHP untuk autentikasi, lokasi, produk, keranjang, dan wishlist.
+- **Kelola Produk** (CRUD: tambah, lihat, ubah, hapus) di `/admin/products`; perubahannya langsung tampil di Marketplace.
+- API Laravel untuk autentikasi, lokasi, produk, keranjang, dan wishlist.
 
 ## Teknologi
 
-- HTML dan CSS dengan Tailwind CSS.
+- **Laravel 12** (PHP 8.2 atau lebih baru): routing, controller, Eloquent ORM, migration, seeder, validasi, sesi login, dan Blade.
+- **SQLite** (`database/database.sqlite`) sebagai database bawaan; cara pindah ke MySQL ada di bagian [Database](#database-sqlite-dan-pindah-ke-mysql-xampp).
+- HTML dan CSS dengan Tailwind CSS 3 (dibangun lewat Tailwind CLI, bukan Vite).
 - JavaScript ES modules untuk interaksi halaman dan komunikasi API.
-- PHP untuk routing API dan pemrosesan data.
-- Penyimpanan berbasis file melalui repository PHP; aplikasi ini tidak menggunakan database SQL.
 
 ## Menjalankan aplikasi
 
-Pastikan PHP dan Node.js/npm sudah terpasang, lalu jalankan dari folder proyek:
+Prasyarat: PHP 8.2+ (ekstensi `pdo_sqlite`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `fileinfo`), Composer, serta Node.js/npm. Dari folder proyek:
 
 ```bash
+composer install
+cp .env.example .env                  # PowerShell: Copy-Item .env.example .env
+php artisan key:generate
+touch database/database.sqlite        # PowerShell: New-Item database/database.sqlite -ItemType File
+php artisan migrate --seed
 npm install
+npm run build:css
 npm start
 ```
 
-Buka [http://127.0.0.1:3000](http://127.0.0.1:3000). Halaman utama akan mengarahkan pengguna ke dashboard LetCycle.
+Buka [http://127.0.0.1:3000](http://127.0.0.1:3000). Halaman utama mengarahkan pengguna ke dashboard LetCycle. `npm start` menjalankan `php artisan serve --host=127.0.0.1 --port=3000`.
 
-Untuk membangun ulang CSS setelah mengubah sumber Tailwind:
+Perintah yang sering dipakai:
 
-```bash
-npm run build:css
-```
+| Perintah | Fungsi |
+|---|---|
+| `npm run build:css` | Membangun ulang CSS setelah mengubah HTML, JS, atau view Blade |
+| `php artisan migrate:fresh --seed` | Menghapus semua tabel, membuat ulang, lalu mengisi data awal |
+| `php artisan route:list` | Melihat semua route |
+| `php artisan test` | Menjalankan tes otomatis (API dan CRUD produk) |
+
+> Jika proyek berada di folder OneDrive dan `composer install` gagal dengan pesan "Could not delete ... antivirus or the Windows Search Indexer", itu karena OneDrive atau antivirus mengunci file yang baru dibuat. Jeda sinkronisasi OneDrive sebentar atau pindahkan proyek ke folder di luar OneDrive, lalu ulangi.
 
 ## Akun untuk testing
 
-Gunakan akun berikut untuk mencoba fitur masuk, keranjang, dan wishlist di lingkungan lokal:
+`php artisan migrate --seed` membuat akun berikut (password disimpan dalam bentuk hash):
 
 | Email | Password |
 |---|---|
 | `demo@letcycle.test` | `LetCycle2026` |
 
-Data akun disimpan di `.runtime/users.txt` dan tidak masuk Git. Pada hasil clone baru, daftarkan dulu akun ini dengan email dan password di atas melalui halaman Daftar.
+Akun ini bisa dipakai untuk masuk, keranjang, wishlist, dan halaman Kelola Produk. Akun lain bisa dibuat lewat halaman Daftar.
+
+## Database: SQLite dan pindah ke MySQL (XAMPP)
+
+Bawaannya SQLite, jadi tidak perlu memasang server database: cukup berkas `database/database.sqlite` (tidak masuk Git, dibuat dengan perintah `touch`/`New-Item` di atas).
+
+Untuk memakai MySQL dari XAMPP:
+
+1. Jalankan **MySQL** di XAMPP Control Panel, lalu buka phpMyAdmin dan buat database `letcycle` (collation `utf8mb4_unicode_ci`).
+2. Ubah bagian database di `.env`:
+
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=letcycle
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+3. Jalankan `php artisan config:clear`, lalu `php artisan migrate:fresh --seed`. Perintah ini membuat seluruh tabel di MySQL dan mengisi data awal.
+
+Tabel `sessions` dan `cache` (untuk sesi login dan pembatas percobaan login) ikut dibuat oleh migration, jadi tidak ada langkah tambahan. Pastikan ekstensi `pdo_mysql` aktif di PHP.
+
+### Tabel
+
+| Tabel | Isi | Kolom utama |
+|---|---|---|
+| `users` | Akun pengguna | `id`, `nama`, `email` (unik), `password` (hash) |
+| `products` | Produk marketplace | `nama`, `kata_kunci`, `kategori`, `harga`, `label`, `rating`, `ulasan`, `gambar`, `gambar_alt`, `deskripsi` |
+| `locations` | Lokasi penukaran sampah | `nama`, `alamat`, `telepon`, `kota`, `lat`, `lng` |
+| `cart_items` | Keranjang | `user_id`, `product_id`, `qty` (pasangan unik) |
+| `wishlists` | Produk favorit | `user_id`, `product_id` (pasangan unik) |
+| `sessions`, `cache` | Sesi login dan pembatas percobaan | bawaan Laravel |
+
+Menghapus produk juga menghapus item keranjang dan wishlist yang merujuk padanya (foreign key `cascadeOnDelete`).
 
 ## Struktur proyek
 
 ```text
-backend/
-  Controllers/   Menangani permintaan API
-  Core/          Router, request, session, konfigurasi, dan kebutuhan inti
-  Models/        Model domain seperti User, Product, Cart, dan Location
-  Repositories/  Membaca dan menyimpan data
-  Views/         Membentuk respons JSON
+app/
+  Http/
+    Controllers/
+      Api/          Controller API JSON (Auth, Location, Product, Cart, Wishlist)
+      Admin/        ProductController: CRUD Kelola Produk
+      Concerns/     Pembantu bentuk respons JSON {"ok": ...}
+    Middleware/     SecurityHeaders (CSP, dll.) dan RequireJsonBody
+  Models/           User, Product, Location, CartItem, Wishlist (Eloquent)
+bootstrap/app.php   Konfigurasi middleware dan penanganan galat
+config/             Konfigurasi Laravel (database, session, cors, ...)
+database/
+  migrations/       Struktur tabel
+  seeders/          Pengisi data awal dari data/*.txt dan akun demo
+  database.sqlite   Database SQLite (dibuat lokal, tidak masuk Git)
+resources/
+  css/app.css       Sumber Tailwind
+  views/            Blade untuk Kelola Produk (layouts/ dan admin/products/)
+routes/
+  api.php           Endpoint /api/* untuk frontend
+  web.php           Halaman utama dan /admin/products
 public/
-  Dashboard/     Halaman utama dan autentikasi
-  Lokasi/        Halaman pencarian lokasi penukaran
-  Marketplace/   Halaman katalog dan belanja
-  index.php      Titik masuk aplikasi
-data/            Data awal lokasi dan produk
-.runtime/        Akun, sesi, keranjang, dan wishlist (dibuat otomatis, tidak masuk Git)
-router.php       Router untuk PHP built-in development server
+  Dashboard/        Halaman utama dan autentikasi
+  Lokasi/           Halaman pencarian lokasi penukaran
+  Marketplace/      Halaman katalog dan belanja
+  assets/           CSS hasil build dan JS Kelola Produk
+  index.php         Titik masuk Laravel
+data/               Data awal lokasi dan produk (sumber seeder)
+tests/Feature/      Tes otomatis API dan CRUD
+week5-procedural/   Jejak materi Minggu 5 (PHP prosedural)
+.env.example        Contoh konfigurasi; salin menjadi .env
 ```
 
 ## Alur kerja aplikasi
 
+Halaman publik (Dashboard, Lokasi, Marketplace):
+
 1. Pengguna membuka halaman di folder `public/`.
 2. JavaScript menangani interaksi, seperti klik tombol, pencarian, pengiriman formulir, dan navigasi menu.
-3. Jika membutuhkan data, JavaScript mengirim permintaan ke API PHP menggunakan `fetch`.
-4. Router mengarahkan permintaan ke controller yang sesuai. Controller memvalidasi dan mengatur proses menggunakan model serta repository.
-5. Repository mengambil atau menyimpan data. View membentuk hasilnya sebagai JSON.
+3. Jika membutuhkan data, JavaScript mengirim permintaan ke API Laravel menggunakan `fetch`.
+4. Route di `routes/api.php` meneruskan permintaan ke controller. Controller memvalidasi input lalu membaca atau menyimpan data lewat model Eloquent.
+5. Controller mengirim hasilnya sebagai JSON.
 6. JavaScript menerima respons API dan memperbarui tampilan, atau menampilkan pesan ketika terjadi kesalahan.
+
+Halaman Kelola Produk memakai alur yang sama sampai model, lalu hasilnya dirender oleh view Blade menjadi HTML.
+
+## Kelola Produk (CRUD)
+
+Buka [http://127.0.0.1:3000/admin/products](http://127.0.0.1:3000/admin/products). Halaman ini mewajibkan login: masuk dulu lewat halaman Masuk (misalnya dengan akun demo), baru buka alamat tersebut.
+
+| Aksi | Route | Method di Eloquent |
+|---|---|---|
+| Daftar produk | `GET /admin/products` | `Product::orderBy('id')->get()` |
+| Form tambah / simpan | `GET /admin/products/create`, `POST /admin/products` | `Product::create()` |
+| Form ubah / simpan | `GET /admin/products/{id}/edit`, `PUT /admin/products/{id}` | `Product::findOrFail()`, `->update()` |
+| Hapus (dengan konfirmasi) | `DELETE /admin/products/{id}` | `Product::findOrFail()`, `->delete()` |
+
+Validasi: nama dan kategori wajib, harga bilangan bulat &ge; 0, gambar berupa URL http(s). Kolom opsional yang dikosongkan diberi nilai bawaan (kata kunci dari nama, rating 0, dan seterusnya). Setelah aksi berhasil, muncul pesan flash. Karena halaman Marketplace membaca `GET /api/products` dari tabel yang sama, produk yang ditambah, diubah, atau dihapus langsung terlihat di sana.
+
+Catatan: kebijakan keamanan situs (CSP) hanya mengizinkan gambar dari `images.unsplash.com`, jadi gunakan URL dari sana untuk gambar produk.
 
 ## Perjalanan materi per minggu
 
@@ -111,13 +193,49 @@ Memisahkan tanggung jawab kode agar lebih mudah dipahami dan dikembangkan:
 
 Dalam implementasi LetCycle, repository juga membantu memisahkan proses baca/simpan data dari controller. Dengan susunan ini, alur API menjadi lebih jelas: permintaan masuk → controller → model/repository → view JSON → frontend.
 
-## Contoh endpoint API
+Pada Minggu 9, `backend/` buatan sendiri ini digantikan oleh Laravel (lihat di bawah). Kode lamanya masih ada di riwayat Git.
+
+### Minggu 9 — Laravel, Database, dan CRUD
+
+Minggu ini LetCycle dipindahkan ke framework **Laravel** dan data yang sebelumnya disimpan di file teks dipindahkan ke **database**. Materinya: struktur project Laravel, konfigurasi database (`.env`), Migration, Model, Eloquent ORM, dan CRUD.
+
+Alur satu permintaan:
+
+```text
+User → Route → Controller → Model (Eloquent) → Database → View (Blade) / JSON → User
+```
+
+Contoh nyata di LetCycle:
+
+- **Marketplace memuat produk:** browser mengirim `GET /api/products` → *route* di `routes/api.php` → `Api\ProductController@index` → model `Product` (`Product::orderBy('id')->get()`) → tabel `products` di database → hasilnya dikemas sebagai **JSON** → JavaScript menampilkan kartu produk.
+- **Admin menambah produk:** form di `/admin/products/create` mengirim `POST /admin/products` → *route* di `routes/web.php` → `Admin\ProductController@store` (validasi, lalu `Product::create()`) → tabel `products` → pengguna diarahkan kembali ke daftar → *view* **Blade** `index.blade.php` dirender menjadi **HTML** dengan pesan flash.
+
+Perbedaan sebelum dan sesudah memakai Laravel:
+
+| Aspek | Sebelum (Minggu 7) | Sesudah (Minggu 9) |
+|---|---|---|
+| Penyimpanan data | File `data/*.txt` dan `.runtime/*.txt` | Tabel database (SQLite, atau MySQL) |
+| Struktur data | Tidak ada skema; format ditentukan kode | Migration: skema tercatat, berversi, dan bisa diulang atau dibatalkan |
+| Akses data | Repository buatan sendiri: baca file, kunci file, tulis ulang | Eloquent ORM: `Product::all()`, `find()`, `where()`, `create()`, `update()`, `delete()` |
+| Data awal | File dibaca setiap permintaan | Seeder mengisi database sekali |
+| Router dan MVC | `backend/Core/Router`, `App`, dan controller buatan sendiri | Struktur framework: `routes/`, `app/Http/Controllers`, `app/Models` |
+| Login dan sesi | Sesi PHP dan hasher buatan sendiri | Sesi dan `Auth` Laravel; password di-hash otomatis (cast `hashed`) |
+| Respons | `JsonView` | `response()->json()` untuk API dan Blade untuk halaman |
+| Fitur kelola data | Belum ada | CRUD Kelola Produk |
+
+Frontend di `public/` tidak berubah: endpoint dan bentuk JSON API dipertahankan, sehingga JavaScript lama tetap berjalan.
+
+## Endpoint
+
+API untuk frontend (prefix `/api`):
 
 - `GET /api/locations` — mengambil lokasi, dengan filter opsional `q` dan `kota`.
 - `GET /api/locations/cities` — mengambil daftar kota.
 - `GET /api/products` — mengambil katalog produk.
-- `POST /api/test/register` dan `POST /api/test/login` — mendaftar dan masuk.
-- `GET /api/cart` dan `POST /api/cart/add` — melihat dan menambah item keranjang.
+- `POST /api/test/register`, `POST /api/test/login`, `POST /api/test/logout`, dan `GET /api/test/me` — mendaftar, masuk, keluar, dan melihat akun yang sedang masuk.
+- `GET /api/cart`, `POST /api/cart/add`, dan `POST /api/cart/remove` — melihat, menambah, dan menghapus item keranjang.
 - `GET /api/wishlist` dan `POST /api/wishlist/toggle` — melihat dan mengubah wishlist.
 
-Endpoint keranjang dan wishlist membutuhkan pengguna yang sudah masuk.
+Endpoint keranjang dan wishlist membutuhkan pengguna yang sudah masuk. Respons berhasil berbentuk `{"ok": true, ...}`; galat berbentuk `{"ok": false, "pesan": "..."}`.
+
+Halaman Kelola Produk (butuh login): `GET /admin/products`, `GET /admin/products/create`, `POST /admin/products`, `GET /admin/products/{id}/edit`, `PUT /admin/products/{id}`, dan `DELETE /admin/products/{id}`.

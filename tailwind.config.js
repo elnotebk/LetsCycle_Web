@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-    content: ["./public/**/*.{html,js}", "!./public/assets/**"],
+    content: ["./public/**/*.{html,js}", "./resources/views/**/*.blade.php", "!./public/assets/**"],
     future: { hoverOnlyWhenSupported: true },
     theme: {
         // Desktop-first: max-width screens, widest first so narrower ones win.
