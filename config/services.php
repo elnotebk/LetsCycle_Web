@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Supabase: dipakai frontend (Auth & Storage). URL ini publik dan dipakai
+    // SecurityHeaders untuk mengizinkan request browser ke Supabase lewat CSP.
+    'supabase' => [
+        'url' => env('SUPABASE_URL', 'https://plnajhhocslogobtsext.supabase.co'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -25,8 +25,8 @@ class AdminProductTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_page(): void
     {
-        $this->get('/admin/products')->assertRedirect('/Dashboard/src/page/login.html');
-        $this->post('/admin/products', $this->validData())->assertRedirect('/Dashboard/src/page/login.html');
+        $this->get('/admin/products')->assertRedirect('/admin/login');
+        $this->post('/admin/products', $this->validData())->assertRedirect('/admin/login');
         $this->assertSame(0, Product::count());
     }
 

@@ -29,7 +29,15 @@
                 <a class="{{ $navLink }}" href="/Marketplace/index.html">Marketplace</a>
                 <a class="{{ $navLink }}" href="{{ route('admin.products.index') }}" aria-current="page">Kelola Produk</a>
             </nav>
-            <p class="justify-self-end text-[14px] font-bold mobile:hidden">{{ auth()->user()->nama }}</p>
+            @auth
+                <div class="flex items-center gap-3 justify-self-end text-[14px] font-bold">
+                    <span class="max-w-[150px] truncate mobile:hidden">{{ auth()->user()->nama }}</span>
+                    <form method="POST" action="{{ route('admin.logout') }}">
+                        @csrf
+                        <button class="min-h-[34px] cursor-pointer rounded-[999px] bg-white px-3.5 text-[13px] font-bold text-deep hover:opacity-[0.84]" type="submit">Keluar</button>
+                    </form>
+                </div>
+            @endauth
         </div>
     </header>
 

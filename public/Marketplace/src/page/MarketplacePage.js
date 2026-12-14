@@ -7,12 +7,13 @@ import { Wishlist } from "../models/Wishlist.js";
 import { MarketplaceService } from "../services/MarketplaceService.js";
 
 const SIGN_IN_MESSAGE = "Masuk terlebih dahulu untuk menyimpan produk.";
+const SEARCH_DELAY_MILLISECONDS = 300;
 
 /**
- * Coordinates interactive features on the LetCycle Marketplace page:
- * - Product catalog loading
- * - Search and category filtering
- * - Saved cart and wishlist
+ * Halaman Marketplace:
+ * - katalog dari GET /rest/v1/products (Supabase) dengan state memuat / kosong / galat,
+ * - filter kategori dan pencarian nama dikirim ke server sebagai query PostgREST,
+ * - keranjang dan favorit milik akun yang sedang masuk.
  */
 export class MarketplacePage {
   #service;
@@ -23,9 +24,12 @@ export class MarketplacePage {
   #cartPanel;
   #wishlistPanel;
   #cards = [];
+  /** Semua produk yang pernah dimuat, agar isi keranjang tetap bernama walau sedang difilter. */
+  #knownProducts = new Map();
   #signedIn = false;
-  #activeCategory = "all";
-  #searchQuery = "";
+  #filter = { category: "all", search: "" };
+  #requestNumber = 0;
+  #searchTimer = null;
 
   constructor(service = new MarketplaceService(), authService = new AuthService()) {
     this.#service = service;
@@ -33,22 +37,20 @@ export class MarketplacePage {
     this.#initCategoryFilters();
     this.#initSearch();
     this.#initPanels();
+    document.querySelector("[data-product-retry]")?.addEventListener("click", () => this.#loadProducts());
   }
 
-  /** Loads the catalog, then the signed-in account's saved products. */
+  /** Memuat katalog, lalu keranjang & favorit akun yang sedang masuk. */
   async init() {
-    const status = document.querySelector("[data-product-status]");
-    try {
-      this.#renderProducts(await this.#service.fetchProducts());
-      status.remove();
-    } catch (error) {
-      status.textContent = `Gagal memuat produk: ${error.message}`;
-      return;
-    }
+    await Promise.all([this.#loadProducts(), this.#loadSavedProducts()]);
+  }
 
+  async #loadSavedProducts() {
     try {
-      this.#signedIn = (await this.#authService.getCurrentUser()) !== null;
+      const user = await this.#authService.getUser();
+      this.#signedIn = user !== null;
       if (!this.#signedIn) return;
+      this.#service.useAccount(user.id);
       [this.#cart, this.#wishlist] = await Promise.all([
         this.#service.fetchCart(),
         this.#service.fetchWishlist(),
@@ -59,14 +61,46 @@ export class MarketplacePage {
     }
   }
 
+  /** Mengambil produk sesuai filter; jawaban lama yang datang terlambat diabaikan. */
+  async #loadProducts() {
+    const requestNumber = ++this.#requestNumber;
+    this.#showState("loading");
+    try {
+      const products = await this.#service.fetchProducts(this.#filter);
+      if (requestNumber !== this.#requestNumber) return;
+      this.#renderProducts(products);
+    } catch (error) {
+      if (requestNumber !== this.#requestNumber) return;
+      this.#renderProducts([]);
+      this.#showState("error", `Gagal memuat produk: ${error.message}`);
+    }
+  }
+
   #renderProducts(products) {
     const template = document.getElementById("product-card-template");
+    products.forEach((product) => this.#knownProducts.set(product.id, product));
     this.#cards = products.map((product) => new ProductCardComponent(template, product, {
       onAdd: (card) => this.#addToCart(card),
-      onToggleWishlist: (card) => this.#toggleWishlist(card),
+      onToggleWishlist: (card) => this.#toggleWishlist(card.product, card),
     }));
-    document.querySelector("[data-product-grid]").append(...this.#cards.map((card) => card.element));
-    this.#filterProducts();
+    document.querySelector("[data-product-grid]").replaceChildren(...this.#cards.map((card) => card.element));
+
+    const filtered = this.#filter.category !== "all" || this.#filter.search !== "";
+    if (products.length > 0) this.#showState("ready");
+    else this.#showState(filtered ? "no-match" : "empty");
+    this.#showSavedState();
+  }
+
+  /** Menampilkan satu state: loading | ready | empty | no-match | error. */
+  #showState(state, message = "") {
+    const status = document.querySelector("[data-product-status]");
+    status.hidden = state !== "loading";
+    document.querySelector("[data-product-empty]").hidden = state !== "empty";
+    document.getElementById("no-products-notice").hidden = state !== "no-match";
+
+    const errorBox = document.querySelector("[data-product-error]");
+    errorBox.hidden = state !== "error";
+    if (state === "error") errorBox.querySelector("[data-product-error-message]").textContent = message;
   }
 
   #initPanels() {
@@ -74,9 +108,9 @@ export class MarketplacePage {
       title: "Keranjang",
       getEmptyText: () => (this.#signedIn ? "Keranjang masih kosong." : SIGN_IN_MESSAGE),
       getRows: () => this.#cart.items.flatMap(({ productId, quantity }) => {
-        const card = this.#findCard(productId);
-        return card ? [{
-          label: `${card.product.name} × ${quantity}`,
+        const product = this.#knownProducts.get(productId);
+        return product ? [{
+          label: `${product.name} × ${quantity}`,
           onRemove: () => this.#removeFromCart(productId),
         }] : [];
       }),
@@ -85,8 +119,8 @@ export class MarketplacePage {
       title: "Favorit",
       getEmptyText: () => (this.#signedIn ? "Belum ada produk favorit." : SIGN_IN_MESSAGE),
       getRows: () => this.#wishlist.productIds.flatMap((productId) => {
-        const card = this.#findCard(productId);
-        return card ? [{ label: card.product.name, onRemove: () => this.#toggleWishlist(card) }] : [];
+        const product = this.#knownProducts.get(productId);
+        return product ? [{ label: product.name, onRemove: () => this.#toggleWishlist(product) }] : [];
       }),
     });
   }
@@ -97,8 +131,8 @@ export class MarketplacePage {
       pill.addEventListener("click", () => {
         pills.forEach((p) => p.setAttribute("aria-pressed", "false"));
         pill.setAttribute("aria-pressed", "true");
-        this.#activeCategory = pill.dataset.category || "all";
-        this.#filterProducts();
+        this.#filter = { ...this.#filter, category: pill.dataset.category || "all" };
+        this.#loadProducts(); // GET /rest/v1/products?category=eq.<kategori>
       });
     });
   }
@@ -107,26 +141,15 @@ export class MarketplacePage {
     const searchInput = document.getElementById("marketplace-search-input");
     if (!searchInput) return;
 
-    searchInput.addEventListener("input", (e) => {
-      this.#searchQuery = e.target.value.trim().toLowerCase();
-      this.#filterProducts();
+    searchInput.addEventListener("input", (event) => {
+      window.clearTimeout(this.#searchTimer);
+      this.#searchTimer = window.setTimeout(() => {
+        const search = event.target.value.trim();
+        if (search === this.#filter.search) return;
+        this.#filter = { ...this.#filter, search };
+        this.#loadProducts(); // GET /rest/v1/products?name=ilike.*<kata>*
+      }, SEARCH_DELAY_MILLISECONDS);
     });
-  }
-
-  #filterProducts() {
-    const filter = { category: this.#activeCategory, query: this.#searchQuery };
-    let visibleCount = 0;
-
-    this.#cards.forEach((card) => {
-      const visible = card.product.matches(filter);
-      card.setVisible(visible);
-      if (visible) visibleCount++;
-    });
-
-    const emptyNotice = document.getElementById("no-products-notice");
-    if (emptyNotice) {
-      emptyNotice.hidden = visibleCount !== 0;
-    }
   }
 
   #findCard(productId) {
@@ -159,22 +182,22 @@ export class MarketplacePage {
     }
   }
 
-  async #toggleWishlist(card) {
+  async #toggleWishlist(product, card = this.#findCard(product.id)) {
     if (!this.#signedIn) {
       this.#toast.show(SIGN_IN_MESSAGE);
       return;
     }
-    card.setBusy(true);
+    card?.setBusy(true);
     try {
-      this.#wishlist = await this.#service.toggleWishlist(card.product.id);
+      this.#wishlist = await this.#service.toggleWishlist(product.id);
       this.#showSavedState();
-      this.#toast.show(this.#wishlist.has(card.product.id)
-        ? `"${card.product.name}" ditambahkan ke favorit!`
-        : `"${card.product.name}" dihapus dari favorit.`);
+      this.#toast.show(this.#wishlist.has(product.id)
+        ? `"${product.name}" ditambahkan ke favorit!`
+        : `"${product.name}" dihapus dari favorit.`);
     } catch (error) {
       this.#toast.show(error.message);
     } finally {
-      card.setBusy(false);
+      card?.setBusy(false);
     }
   }
 

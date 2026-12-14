@@ -43,6 +43,14 @@
             </div>
 
             <div class="relative flex items-center gap-3 sm-down:justify-end">
+                <!-- Halaman terlindungi: tamu diarahkan ke login (setara middleware auth:api). -->
+                <a href="jual.html" class="inline-flex items-center gap-2 rounded-[999px] border-[1.5px] border-primary bg-primary px-4 py-2 text-[13px] font-semibold text-white transition-all duration-200 hover:-translate-y-px hover:bg-deep" title="Jual produk daur ulang">
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Jual Produk</span>
+                </a>
                 <button data-product-panel="wishlist" class="group inline-flex cursor-pointer items-center gap-2 rounded-[999px] border-[1.5px] border-market-line bg-white px-4 py-2 text-[13px] font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:border-primary hover:bg-market-soft" type="button" aria-label="Lihat Favorit" title="Wishlist">
                     <svg class="h-[18px] w-[18px] text-primary transition-transform duration-200 group-hover:scale-110" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
@@ -136,9 +144,18 @@
                 <h2 class="my-[0.83em] text-[26px] font-extrabold tracking-[-0.6px] text-ink" id="produk-title">Produk Pilihan</h2>
             </div>
 
-            <div data-product-grid class="grid grid-cols-[repeat(3,1fr)] gap-7 lg-down:grid-cols-[repeat(2,1fr)] lg-down:gap-5 sm-down:grid-cols-[1fr] sm-down:gap-[18px]">
-                <p class="col-span-full py-12 text-center text-muted" data-product-status role="status">Memuat produk...</p>
+            <!-- State katalog dari GET /rest/v1/products: memuat, kosong, dan galat. -->
+            <p class="py-12 text-center text-muted" data-product-status role="status" aria-live="polite">Memuat produk...</p>
+            <div class="px-5 py-12 text-center text-muted" data-product-empty hidden>
+                <p class="my-[1em] text-[16px] font-semibold">Belum ada produk.</p>
+                <p class="mb-[1em] mt-1.5 text-[13.5px]">Jadilah yang pertama menjual produk daur ulang di LetCycle.</p>
             </div>
+            <div class="px-5 py-12 text-center" data-product-error role="alert" hidden>
+                <p class="my-[1em] text-[15px] font-semibold text-[#8F342F]" data-product-error-message></p>
+                <button type="button" class="inline-flex cursor-pointer items-center rounded-[999px] border-[1.5px] border-primary bg-white px-5 py-2 text-[13px] font-semibold text-primary transition-all duration-200 hover:-translate-y-px hover:bg-market-soft" data-product-retry>Coba lagi</button>
+            </div>
+
+            <div data-product-grid class="grid grid-cols-[repeat(3,1fr)] gap-7 lg-down:grid-cols-[repeat(2,1fr)] lg-down:gap-5 sm-down:grid-cols-[1fr] sm-down:gap-[18px]"></div>
 
             <template id="product-card-template">
                 <article class="product-card group flex flex-col overflow-hidden rounded-[18px] border-[1.5px] border-market-line bg-white shadow-[0_10px_28px_rgba(38,50,56,0.08)] transition-[transform,box-shadow,border-color] duration-[250ms] hover:-translate-y-[5px] hover:border-primary hover:shadow-[0_16px_36px_rgba(38,50,56,0.14)]">
@@ -150,10 +167,11 @@
                         <h3 class="product-card__name my-[1em] text-[16px] font-bold leading-[1.35] text-ink"></h3>
                         <p class="my-[1em] text-[18px] font-extrabold text-primary" data-product-price></p>
                         <div class="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
-                            <svg class="h-4 w-4 shrink-0 fill-[#F59E0B] text-[#F59E0B]" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"></path>
+                            <svg class="h-4 w-4 shrink-0 text-primary" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
                             </svg>
-                            <strong class="font-bold text-ink" data-product-rating></strong> <span class="text-[12px]" data-product-reviews></span>
+                            <span class="text-[12px]">Dijual oleh</span> <strong class="truncate font-bold text-ink" data-product-seller></strong>
                         </div>
                         <div class="mt-2.5 flex items-center gap-2.5">
                             <button type="button" class="product-card__btn inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-transparent bg-market-soft px-4 py-2.5 text-[13px] font-bold text-market-dark transition-all duration-200 hover:bg-primary hover:text-white">+ Keranjang</button>

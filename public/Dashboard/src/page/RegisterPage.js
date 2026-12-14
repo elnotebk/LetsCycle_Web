@@ -3,10 +3,12 @@ import { FormValidator } from "../validators/FormValidator.js";
 import { AuthFormPage } from "./AuthFormPage.js";
 
 const EMAIL_TAKEN_STATUS = 409;
+const DASHBOARD_URL = new URL("../../index.html", import.meta.url).href;
+/** Halaman tujuan tautan konfirmasi email (wajib didaftarkan di Supabase > Auth > URL Configuration). */
+const EMAIL_CONFIRMED_URL = new URL("login.html?confirmed=1", import.meta.url).href;
 
-/** Handles the LetCycle registration page form and user feedback. */
+/** Mengendalikan form daftar LetCycle (Supabase Auth). */
 export class RegisterPage extends AuthFormPage {
-    /** Creates a registration page controller for the account form. */
     constructor(form, authService = new AuthService()) {
         super(form, authService);
     }
@@ -15,7 +17,7 @@ export class RegisterPage extends AuthFormPage {
         return "Daftar";
     }
 
-    /** Binds the form and validates fields the user has already edited. */
+    /** Memasang form dan memvalidasi kolom yang sudah disentuh pengguna. */
     init() {
         super.init();
         const edited = new Set();
@@ -34,14 +36,19 @@ export class RegisterPage extends AuthFormPage {
     }
 
     submit(values) {
-        return this.authService.register(values);
+        return this.authService.register(values, { emailRedirectTo: EMAIL_CONFIRMED_URL });
     }
 
-    onSuccess() {
-        window.location.assign(new URL("login.html?registered=1", import.meta.url).href);
+    /** Konfirmasi email aktif -> minta cek email; tidak aktif -> langsung ke Dashboard. */
+    onSuccess({ needsEmailConfirmation }) {
+        if (!needsEmailConfirmation) {
+            window.location.assign(DASHBOARD_URL);
+            return;
+        }
+        window.location.assign(new URL("login.html?registered=1&confirm=1", import.meta.url).href);
     }
 
-    /** Points a duplicate email error at the email field. */
+    /** Mengarahkan pesan "email sudah terdaftar" ke kolom email. */
     onError(error) {
         if (error.status === EMAIL_TAKEN_STATUS) {
             FormValidator.renderErrors(this.form, { email: error.message });

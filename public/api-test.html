@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3A7D44">
+    <meta name="robots" content="noindex">
+    <title>Uji API &amp; CORS | LetCycle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="Dashboard/src/page/fileProtocolWarning.js"></script>
+    <script type="module" src="Dashboard/src/page/ApiTestPage.js"></script>
+</head>
+
+<!-- Halaman demo Week 13 (CORS & API Integration). Sengaja tidak ditautkan dari navbar. -->
+<body class="min-h-screen bg-paper text-ink">
+    <header class="w-full bg-[linear-gradient(105deg,#1F5C2E,#3A7D44)] text-white shadow-[0_8px_20px_rgba(23,74,41,0.15)]">
+        <div class="mx-auto flex min-h-[64px] w-page items-center justify-between gap-4 mobile:w-page-sm">
+            <a class="text-[21px] font-extrabold tracking-[-0.8px] text-white" href="Dashboard/index.html">LetCycle</a>
+            <span class="text-[13px] font-semibold text-white/85">Demo Week 13: CORS &amp; API Integration</span>
+        </div>
+    </header>
+
+    <main class="mx-auto grid w-page gap-6 py-10 mobile:w-page-sm mobile:py-6">
+        <div>
+            <p class="mb-[9px] text-[12px] font-extrabold uppercase tracking-[1.6px] text-teal">Halaman uji</p>
+            <h1 class="text-[clamp(26px,4vw,34px)] font-extrabold leading-[1.2] tracking-[-1px] text-ink">Uji API &amp; CORS</h1>
+            <p class="mt-2 max-w-[720px] text-[14px] text-muted">Halaman ini memanggil REST API Supabase dengan class <code>ApiClient</code>. Buka DevTools (F12), tab <strong>Network</strong> dan <strong>Console</strong>, sambil menekan tombol di bawah.</p>
+        </div>
+
+        <p class="rounded-[12px] border border-[#E5B8B0] bg-[#FBEDEC] px-4 py-3 text-[13px] font-semibold text-[#8F342F]" data-file-warning hidden>
+            Halaman dibuka sebagai file:// sehingga origin-nya "null" dan ES Modules diblokir browser. Jalankan lewat server lokal (npm start atau Live Server).
+        </p>
+
+        <section class="grid gap-3 rounded-[18px] border border-line bg-white p-6 shadow-[0_10px_28px_rgba(38,50,56,0.06)] mobile:p-4" aria-labelledby="origin-title">
+            <h2 class="text-[18px] font-extrabold text-ink" id="origin-title">1. Origin</h2>
+            <dl class="grid grid-cols-[180px_1fr] gap-x-4 gap-y-2 text-[14px] mobile:grid-cols-1">
+                <dt class="font-bold text-teal">Origin frontend</dt>
+                <dd class="break-all font-mono" data-origin-frontend></dd>
+                <dt class="font-bold text-teal">Origin API</dt>
+                <dd class="break-all font-mono" data-origin-api></dd>
+            </dl>
+            <p class="rounded-[10px] bg-soft px-3 py-2.5 text-[13px] leading-[1.55] text-teal" data-origin-verdict></p>
+            <p class="text-[13px] text-muted" data-login-state>Memeriksa status login...</p>
+        </section>
+
+        <section class="grid gap-4 rounded-[18px] border border-line bg-white p-6 shadow-[0_10px_28px_rgba(38,50,56,0.06)] mobile:p-4" aria-labelledby="actions-title">
+            <h2 class="text-[18px] font-extrabold text-ink" id="actions-title">2. Skenario</h2>
+
+            <div class="grid gap-2">
+                <p class="text-[12px] font-extrabold uppercase tracking-[1px] text-teal">CORS</p>
+                <div class="flex flex-wrap gap-2.5">
+                    <button type="button" class="cursor-pointer rounded-[10px] bg-primary px-4 py-2.5 text-[13px] font-bold text-white hover:bg-deep disabled:cursor-wait disabled:opacity-70" data-action="get-products">Panggil API (GET produk)</button>
+                    <button type="button" class="cursor-pointer rounded-[10px] border-[1.5px] border-primary bg-white px-4 py-2.5 text-[13px] font-bold text-primary hover:bg-soft disabled:cursor-wait disabled:opacity-70" data-action="cors-failure">Contoh CORS gagal</button>
+                </div>
+            </div>
+
+            <div class="grid gap-2">
+                <p class="text-[12px] font-extrabold uppercase tracking-[1px] text-teal">JWT &amp; protected API</p>
+                <div class="flex flex-wrap gap-2.5">
+                    <button type="button" class="cursor-pointer rounded-[10px] border-[1.5px] border-primary bg-white px-4 py-2.5 text-[13px] font-bold text-primary hover:bg-soft disabled:cursor-wait disabled:opacity-70" data-action="post-without-token">POST tanpa token</button>
+                    <button type="button" class="cursor-pointer rounded-[10px] bg-primary px-4 py-2.5 text-[13px] font-bold text-white hover:bg-deep disabled:cursor-wait disabled:opacity-70" data-action="post-with-token">POST dengan token</button>
+                    <button type="button" class="cursor-pointer rounded-[10px] border-[1.5px] border-primary bg-white px-4 py-2.5 text-[13px] font-bold text-primary hover:bg-soft disabled:cursor-wait disabled:opacity-70" data-action="post-fake-token">Kirim dengan token palsu</button>
+                    <button type="button" class="cursor-pointer rounded-[10px] border-[1.5px] border-primary bg-white px-4 py-2.5 text-[13px] font-bold text-primary hover:bg-soft disabled:cursor-wait disabled:opacity-70" data-action="patch-others">PATCH produk orang lain</button>
+                    <button type="button" class="cursor-pointer rounded-[10px] border-[1.5px] border-primary bg-white px-4 py-2.5 text-[13px] font-bold text-primary hover:bg-soft disabled:cursor-wait disabled:opacity-70" data-action="delete-others">DELETE produk orang lain</button>
+                    <button type="button" class="cursor-pointer rounded-[10px] border-[1.5px] border-[#C35A54] bg-white px-4 py-2.5 text-[13px] font-bold text-[#8F342F] hover:bg-[#FBEDEC] disabled:cursor-wait disabled:opacity-70" data-action="delete-test-product">Hapus produk uji (milik sendiri)</button>
+                </div>
+                <p class="text-[12px] text-muted">"POST dengan token" membuat produk sungguhan bernama "Produk Uji API ..."; hapus lagi dengan tombol merah.</p>
+            </div>
+        </section>
+
+        <section class="grid gap-4" aria-labelledby="results-title">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-[18px] font-extrabold text-ink" id="results-title">3. Hasil (terbaru di atas)</h2>
+                <button type="button" class="cursor-pointer text-[13px] font-bold text-teal hover:underline" data-clear-results>Bersihkan</button>
+            </div>
+            <div class="grid gap-4" data-results aria-live="polite"></div>
+        </section>
+    </main>
+</body>
+
+</html>

@@ -40,6 +40,18 @@ export class FormValidator {
         return { values: { email, password }, errors };
     }
 
+    /** Memvalidasi form profil (nama lengkap) sebelum dikirim ke Supabase. */
+    static validateProfile(formData) {
+        const nama = String(formData.get("nama") || "").trim().replace(/\s+/g, " ");
+        const errors = {};
+
+        if (nama.length < 2 || nama.length > 60) {
+            errors.nama = "Nama harus terdiri dari 2–60 karakter.";
+        }
+
+        return { values: { nama }, errors };
+    }
+
     /** Displays field errors and marks invalid controls accessibly. */
     static renderErrors(form, errors) {
         form.querySelectorAll("[data-field-error]").forEach((message) => {

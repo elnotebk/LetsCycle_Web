@@ -1,3 +1,6 @@
+/** Gambar pengganti bila produk belum punya image_path atau gambarnya gagal dimuat. */
+const PLACEHOLDER_IMAGE = new URL("../../../assets/img/product-placeholder.svg", import.meta.url).href;
+
 /** Renders one product from the page's card template and reports its button clicks. */
 export class ProductCardComponent {
     #element;
@@ -12,13 +15,17 @@ export class ProductCardComponent {
         this.#wishButton = this.#element.querySelector(".product-card__wish-btn");
 
         const image = this.#element.querySelector("[data-product-image]");
-        image.src = product.imageUrl;
-        image.alt = product.imageAlt;
-        this.#setText("[data-product-label]", product.label);
+        // Gambar gagal dimuat (file terhapus, jaringan) -> placeholder, cukup sekali agar tidak berulang.
+        image.addEventListener("error", () => {
+            if (image.src !== PLACEHOLDER_IMAGE) image.src = PLACEHOLDER_IMAGE;
+        });
+        image.src = product.imageUrl ?? PLACEHOLDER_IMAGE;
+        image.alt = product.name;
+        this.#setText("[data-product-label]", product.categoryLabel);
         this.#setText(".product-card__name", product.name);
         this.#setText("[data-product-price]", product.formattedPrice);
-        this.#setText("[data-product-rating]", product.rating.toFixed(1));
-        this.#setText("[data-product-reviews]", `(${product.reviewCount} ulasan)`);
+        this.#setText("[data-product-seller]", product.sellerLabel);
+        if (product.description) this.#element.querySelector(".product-card__name").title = product.description;
         this.#addButton.setAttribute("aria-label", `Tambah ${product.name} ke Keranjang`);
         this.#wishButton.setAttribute("aria-label", `Tambah ${product.name} ke Favorit`);
 

@@ -44,7 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [RequireJsonBody::class]);
 
         // Tamu yang membuka halaman admin diarahkan ke halaman login yang sudah ada.
-        $middleware->redirectGuestsTo('/Dashboard/src/page/login.html');
+        $middleware->redirectGuestsTo('/admin/login');
 
         // Di produksi, hanya host dari ALLOWED_ORIGINS (dan APP_URL) yang dilayani.
         $middleware->trustHosts(

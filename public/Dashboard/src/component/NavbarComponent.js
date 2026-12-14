@@ -9,6 +9,9 @@ export class NavbarComponent {
     #marketplaceUrl;
     #loginUrl;
     #registerUrl;
+    #profileUrl;
+    #sellUrl;
+    #closeOnOutsideClick = null;
 
     /** Creates a navbar for a container and authentication service. */
     constructor(root, authService = new AuthService()) {
@@ -19,18 +22,39 @@ export class NavbarComponent {
         this.#marketplaceUrl = new URL("../../../Marketplace/index.html", import.meta.url).href;
         this.#loginUrl = new URL("../page/login.html", import.meta.url).href;
         this.#registerUrl = new URL("../page/register.html", import.meta.url).href;
+        this.#profileUrl = new URL("../page/profile.html", import.meta.url).href;
+        this.#sellUrl = new URL("../../../Marketplace/jual.html", import.meta.url).href;
     }
 
-    /** Loads the current session and renders the correct navigation state. */
+    /** Memuat session Supabase lalu menampilkan navbar tamu atau navbar pengguna. */
     async init() {
         this.#configureNavigation();
+        await this.#render();
+        // Dikirim ProfilePage setelah nama diubah, agar nama di navbar ikut berganti.
+        window.addEventListener("letcycle:profile-updated", () => this.#render());
+
+        // Navbar ikut berubah saat login/logout terjadi, termasuk dari tab lain.
+        try {
+            await this.#authService.onAuthStateChange((event) => {
+                if (["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) this.#render();
+            });
+        } catch {
+            // Layanan akun gagal dimuat; navbar tamu dari #render() sudah cukup.
+        }
+    }
+
+    async #render() {
         let user = null;
         try {
-            user = await this.#authService.getCurrentUser();
+            user = await this.#authService.getUser();
         } catch (error) {
             console.error("Tidak dapat memuat sesi LetCycle:", error);
         }
 
+        if (this.#closeOnOutsideClick) {
+            document.removeEventListener("click", this.#closeOnOutsideClick);
+            this.#closeOnOutsideClick = null;
+        }
         this.#root.replaceChildren();
         if (user) {
             this.#renderSignedIn(user);
@@ -118,27 +142,37 @@ export class NavbarComponent {
             logout.disabled = true;
             logout.textContent = "Memproses...";
             logoutMessage.textContent = "";
+            AuthService.signingOut = true;
             try {
                 await this.#authService.logout();
                 window.location.assign(this.#dashboardUrl);
             } catch (error) {
+                AuthService.signingOut = false;
                 logout.disabled = false;
                 logout.textContent = "Keluar";
                 logoutMessage.textContent = error.message;
             }
         });
 
-        dropdown.append(dropdownName, dropdownEmail, logoutMessage, logout);
+        const menuLinkClass = "rounded-[9px] px-2.5 py-2 text-[13px] font-semibold text-ink hover:bg-soft";
+        const menu = this.#createElement("div", "mt-2 grid gap-1 border-t border-line pt-2");
+        menu.append(
+            this.#createLink(this.#profileUrl, "Profil Saya", menuLinkClass),
+            this.#createLink(this.#sellUrl, "Jual Produk", menuLinkClass),
+        );
+
+        dropdown.append(dropdownName, dropdownEmail, menu, logoutMessage, logout);
         avatar.addEventListener("click", () => {
             dropdown.hidden = !dropdown.hidden;
             avatar.setAttribute("aria-expanded", String(!dropdown.hidden));
         });
-        document.addEventListener("click", (event) => {
+        this.#closeOnOutsideClick = (event) => {
             if (!this.#root.contains(event.target)) {
                 dropdown.hidden = true;
                 avatar.setAttribute("aria-expanded", "false");
             }
-        });
+        };
+        document.addEventListener("click", this.#closeOnOutsideClick);
 
         this.#root.append(name, divider, avatar, dropdown);
     }

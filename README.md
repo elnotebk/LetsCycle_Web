@@ -4,11 +4,11 @@ LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari l
 
 ## Fitur
 
-- Halaman utama dan formulir daftar serta masuk.
+- Halaman utama dan formulir daftar serta masuk memakai **Supabase Auth** (JWT), plus halaman terlindungi **Profil** dan **Jual Produk**.
 - Pencarian lokasi penukaran sampah berdasarkan kata kunci dan kota, dilengkapi peta.
-- Katalog produk marketplace.
-- Keranjang belanja dan daftar favorit (wishlist) untuk pengguna yang sudah masuk.
-- **Kelola Produk** (CRUD: tambah, lihat, ubah, hapus) di `/admin/products`; perubahannya langsung tampil di Marketplace.
+- Katalog produk marketplace dari tabel `products` di **Supabase** (REST API, filter kategori dan pencarian di server).
+- Keranjang belanja dan daftar favorit (wishlist) untuk pengguna yang sudah masuk (disimpan di browser, terpisah per akun).
+- **Kelola Produk** (CRUD: tambah, lihat, ubah, hapus) di `/admin/products` untuk katalog Laravel (`/api/products` dan `/api/v1/products`).
 - API Laravel untuk autentikasi, lokasi, produk, keranjang, dan wishlist.
 - **API RESTful produk** di `/api/v1/products` (GET, POST, PUT/PATCH, DELETE) dengan validasi dan respons JSON, diamankan dengan **JWT** (login API, `Authorization: Bearer`); koleksi Postman ada di `postman/`.
 
@@ -18,6 +18,7 @@ LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari l
 - **SQLite** (`database/database.sqlite`) sebagai database bawaan; cara pindah ke MySQL ada di bagian [Database](#database-sqlite-dan-pindah-ke-mysql-xampp).
 - HTML dan CSS dengan Tailwind CSS 3 (dibangun lewat Tailwind CLI, bukan Vite).
 - JavaScript ES modules untuk interaksi halaman dan komunikasi API.
+- **Supabase** (Auth, Postgres dengan Row Level Security) untuk akun pengguna web, lewat `@supabase/supabase-js` v2 dari CDN. Skema yang sama dipakai aplikasi mobile.
 
 ## Menjalankan aplikasi
 
@@ -36,6 +37,8 @@ npm start
 ```
 
 > Jika `composer install` berhenti dengan pesan `ext-sodium is missing`: paket JWT menarik `lcobucci/jwt` yang mendeklarasikan ekstensi `sodium`. Aktifkan `extension=sodium` di `php.ini` (di Laragon: menu PHP, Extensions, centang `sodium`), atau jalankan `composer install --ignore-platform-req=ext-sodium`. Opsi kedua aman untuk LetCycle karena token memakai algoritma HS256 yang tidak membutuhkan sodium.
+
+Sekali saja untuk proyek Supabase: buka Supabase Dashboard, **SQL Editor**, tempel seluruh isi `supabase/setup.sql`, lalu **Run** (detail di bagian [Minggu 11 (lanjutan)](#minggu-11-lanjutan--supabase-auth-fase-a)).
 
 Buka [http://127.0.0.1:3000](http://127.0.0.1:3000). Halaman utama mengarahkan pengguna ke dashboard LetCycle. `npm start` menjalankan `php artisan serve --host=127.0.0.1 --port=3000`.
 
@@ -58,7 +61,9 @@ Perintah yang sering dipakai:
 |---|---|
 | `demo@letcycle.test` | `LetCycle2026` |
 
-Akun ini bisa dipakai untuk masuk, keranjang, wishlist, dan halaman Kelola Produk. Akun lain bisa dibuat lewat halaman Daftar.
+Akun ini tersimpan di database Laravel dan dipakai untuk halaman Kelola Produk (`/admin/login`) serta REST API `/api/v1` (JWT Laravel).
+
+Akun pengguna web (halaman Masuk/Daftar, Profil, Jual Produk, keranjang, wishlist) dikelola **Supabase Auth**: buat lewat halaman Daftar, lalu klik tautan konfirmasi di email.
 
 ## Database: SQLite dan pindah ke MySQL (XAMPP)
 
@@ -121,16 +126,19 @@ resources/
   views/            Blade untuk Kelola Produk (layouts/ dan admin/products/)
 routes/
   api.php           Endpoint /api/* untuk frontend
-  web.php           Halaman utama dan /admin/products
+  web.php           Halaman utama, /admin/login, dan /admin/products
 public/
-  Dashboard/        Halaman utama dan autentikasi
+  Dashboard/        Halaman utama, Masuk/Daftar, dan Profil
+    src/config/     Konfigurasi Supabase (URL dan publishable key)
+    src/services/   AuthService, ProfileService, AuthGuard, SupabaseClient
   Lokasi/           Halaman pencarian lokasi penukaran
-  Marketplace/      Halaman katalog dan belanja
+  Marketplace/      Halaman katalog, belanja, dan Jual Produk
   assets/           CSS hasil build dan JS Kelola Produk
   index.php         Titik masuk Laravel
 data/               Data awal lokasi dan produk (sumber seeder)
 tests/Feature/      Tes otomatis API, API RESTful produk, dan CRUD
 postman/            Koleksi Postman untuk /api/v1/products
+supabase/setup.sql  Skema, trigger, dan RLS Supabase (jalankan di SQL Editor)
 week5-procedural/   Jejak materi Minggu 5 (PHP prosedural)
 .env.example        Contoh konfigurasi; salin menjadi .env
 ```
@@ -150,7 +158,7 @@ Halaman Kelola Produk memakai alur yang sama sampai model, lalu hasilnya dirende
 
 ## Kelola Produk (CRUD)
 
-Buka [http://127.0.0.1:3000/admin/products](http://127.0.0.1:3000/admin/products). Halaman ini mewajibkan login: masuk dulu lewat halaman Masuk (misalnya dengan akun demo), baru buka alamat tersebut.
+Buka [http://127.0.0.1:3000/admin/products](http://127.0.0.1:3000/admin/products). Halaman ini mewajibkan login pengelola: pengunjung yang belum masuk diarahkan ke [`/admin/login`](http://127.0.0.1:3000/admin/login) (misalnya dengan akun demo), lalu kembali ke halaman yang dituju. Tombol **Keluar** ada di kanan atas. Login ini terpisah dari akun Supabase pengguna web.
 
 | Aksi | Route | Method di Eloquent |
 |---|---|---|
@@ -159,7 +167,7 @@ Buka [http://127.0.0.1:3000/admin/products](http://127.0.0.1:3000/admin/products
 | Form ubah / simpan | `GET /admin/products/{id}/edit`, `PUT /admin/products/{id}` | `Product::findOrFail()`, `->update()` |
 | Hapus (dengan konfirmasi) | `DELETE /admin/products/{id}` | `Product::findOrFail()`, `->delete()` |
 
-Validasi (di `StoreProductRequest` dan `UpdateProductRequest`): nama wajib maksimal 100 karakter, kategori wajib maksimal 50 karakter, harga bilangan bulat &ge; 0, gambar (opsional) berupa URL http(s). Kolom opsional yang dikosongkan diberi nilai bawaan (kata kunci dari nama, rating 0, dan seterusnya). Setelah aksi berhasil, muncul pesan flash. Karena halaman Marketplace membaca `GET /api/products` dari tabel yang sama, produk yang ditambah, diubah, atau dihapus langsung terlihat di sana.
+Validasi (di `StoreProductRequest` dan `UpdateProductRequest`): nama wajib maksimal 100 karakter, kategori wajib maksimal 50 karakter, harga bilangan bulat &ge; 0, gambar (opsional) berupa URL http(s). Kolom opsional yang dikosongkan diberi nilai bawaan (kata kunci dari nama, rating 0, dan seterusnya). Setelah aksi berhasil, muncul pesan flash. Perubahan langsung terlihat di `GET /api/products` dan REST API `/api/v1/products`. Sejak Minggu 13, halaman Marketplace membaca produk dari Supabase, bukan dari tabel Laravel ini.
 
 Catatan: kebijakan keamanan situs (CSP) hanya mengizinkan gambar dari `images.unsplash.com`, jadi gunakan URL dari sana. Produk tanpa gambar tetap tersimpan, tetapi kartunya di Marketplace menampilkan teks alternatif saja.
 
@@ -384,6 +392,135 @@ Pesan login sengaja **sama** untuk email yang tidak terdaftar dan password yang 
 | `routes/api.php` | Protected route (`auth:api`) dan throttle login |
 | `bootstrap/app.php`, `app/Support/JwtFailure.php` | Mengubah galat autentikasi menjadi JSON 401 dengan pesan yang tepat |
 | `tests/Feature/JwtAuthTest.php` | Tes login, token, protected route, logout, dan register |
+
+### Minggu 11 (lanjutan) — Supabase Auth (Fase A)
+
+Akun pengguna web kini dikelola **Supabase Auth**. Konsepnya sama dengan JWT Laravel di atas: login menghasilkan `access_token` (JWT) dan `refresh_token`, dan setiap request membawa `Authorization: Bearer <token>`. Bedanya, server auth-nya disediakan Supabase sehingga web dan aplikasi mobile bisa memakai akun yang sama.
+
+| Materi Laravel (JWT) | Supabase |
+|---|---|
+| `POST /api/v1/auth/login` → `access_token` | `supabase.auth.signInWithPassword()` → session berisi `access_token` (JWT) dan `refresh_token` |
+| `POST /api/v1/auth/register` | `supabase.auth.signUp()` dengan metadata `full_name` |
+| `GET /api/v1/auth/me` | `supabase.auth.getUser()` (token diverifikasi server Supabase) |
+| `POST /api/v1/auth/logout` (token di-blacklist) | `supabase.auth.signOut()` (refresh token dicabut) |
+| `POST /api/v1/auth/refresh` | Otomatis oleh supabase-js sebelum token kedaluwarsa |
+| Menyimpan token di client | Otomatis oleh supabase-js (localStorage) |
+| Header `Authorization: Bearer` | Dikirim otomatis oleh supabase-js |
+| Middleware `auth:api` | **RLS policy** di database + `AuthGuard` di halaman (tamu diarahkan ke login) |
+| `User::create()` saat register | Trigger `on_auth_user_created` mengisi tabel `profiles` |
+| 401 Unauthorized | Pesan di halaman Masuk ("Silakan masuk terlebih dahulu..." / "Sesi Anda sudah berakhir...") |
+
+Berkas utama:
+
+| Berkas | Isi |
+|---|---|
+| `supabase/setup.sql` | Tabel `profiles`, trigger profil otomatis, RLS (semua boleh melihat; hanya pemilik boleh mengubah) |
+| `public/Dashboard/src/config/supabase.js` | Satu-satunya tempat URL proyek dan publishable key |
+| `public/Dashboard/src/services/SupabaseClient.js` | Membuat satu client supabase-js untuk semua halaman |
+| `public/Dashboard/src/services/AuthService.js` | register, login, logout, getSession, getUser, onAuthStateChange |
+| `public/Dashboard/src/services/ProfileService.js` | Membaca dan mengubah baris `profiles` |
+| `public/Dashboard/src/services/AuthGuard.js` | Pelindung halaman Profil dan Jual Produk |
+| `public/Dashboard/src/services/ServiceError.js` | Menerjemahkan galat Supabase ke pesan Bahasa Indonesia |
+| `public/Dashboard/src/page/profile.html`, `ProfilePage.js` | Halaman Profil (ubah nama) |
+| `public/Marketplace/jual.html`, `src/page/SellProductPage.js` | Halaman Jual Produk (form-nya ditambahkan di Week 12) |
+| `public/Marketplace/src/services/SavedProductsStore.js` | Keranjang dan favorit per akun Supabase di localStorage |
+| `app/Http/Controllers/Admin/LoginController.php` | Login khusus Kelola Produk (`/admin/login`) |
+
+Publishable key **boleh** ada di browser: ia hanya menandai aplikasi, sedangkan data dijaga RLS. Jangan pernah menaruh `service_role`/secret key di frontend.
+
+**Langkah di Supabase Dashboard** (sekali saja):
+
+1. **SQL Editor** → New query → tempel seluruh isi `supabase/setup.sql` → **Run**. Cek di **Table Editor** bahwa tabel `profiles` muncul dengan label RLS aktif.
+2. **Authentication → Sign In / Providers → Email**: pastikan Email aktif. "Confirm email" boleh tetap aktif (pengguna harus klik tautan di email sebelum bisa masuk).
+3. **Authentication → URL Configuration**: isi **Site URL** `http://127.0.0.1:3000`, lalu tambahkan **Redirect URLs** `http://127.0.0.1:3000/**` dan `http://127.0.0.1:5500/**` (Live Server). Tanpa ini, tautan konfirmasi email tidak kembali ke LetCycle.
+
+**Checklist uji manual Fase A:**
+
+- [ ] Daftar akun baru → muncul "Pendaftaran berhasil. Buka email Anda..." → klik tautan di email → kembali ke halaman Masuk dan langsung masuk.
+- [ ] Di Table Editor, tabel `profiles` berisi baris baru dengan `full_name` sesuai nama yang didaftarkan.
+- [ ] Daftar lagi dengan email yang sama → "Email sudah terdaftar. Silakan masuk." di kolom email.
+- [ ] Masuk dengan password benar → navbar menampilkan nama dan avatar inisial; menu berisi Profil Saya, Jual Produk, Keluar.
+- [ ] Masuk dengan password salah → "Email atau password salah."
+- [ ] DevTools → Application → Local Storage → kunci `sb-plnajhhocslogobtsext-auth-token` berisi `access_token`; tempel ke jwt.io untuk melihat header, payload (`sub`, `email`, `exp`, `role`), dan signature.
+- [ ] Keluar → navbar kembali ke Masuk/Daftar; kunci di Local Storage terhapus.
+- [ ] Dalam keadaan keluar, buka `/Marketplace/jual.html` atau `/Dashboard/src/page/profile.html` → diarahkan ke Masuk dengan pesan "Silakan masuk terlebih dahulu..."; setelah masuk, kembali ke halaman tadi.
+- [ ] Buka Profil di dua tab, klik Keluar di tab pertama → tab kedua otomatis ke Masuk dengan pesan "Sesi Anda sudah berakhir...".
+- [ ] Ubah nama di Profil → "Profil berhasil disimpan." dan nama di navbar ikut berubah.
+- [ ] Uji RLS dari Console (dalam keadaan keluar):
+      `const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"); const sb = createClient("https://plnajhhocslogobtsext.supabase.co", "<publishable key>"); await sb.from("profiles").update({ full_name: "Peretas" }).neq("id", "00000000-0000-0000-0000-000000000000").select();`
+      → hasilnya `data: []` atau galat izin; tidak ada profil yang berubah.
+- [ ] Keranjang dan favorit di Marketplace tetap bisa dipakai setelah masuk, dan akun lain tidak melihat isinya.
+- [ ] Dashboard, Lokasi (peta), dan tampilan Marketplace tetap berjalan; `/admin/login` → Kelola Produk tetap bisa CRUD; `php artisan test` lulus.
+
+### Minggu 13 — CORS & API Integration (Supabase)
+
+Frontend memanggil REST API Supabase (PostgREST) dengan `fetch()` lewat class `ApiClient`, seperti memanggil Laravel API di materi.
+
+| Laravel API (materi) | Supabase REST |
+|---|---|
+| `http://localhost:8000/api/programs` | `https://plnajhhocslogobtsext.supabase.co/rest/v1/products` |
+| `GET /api/programs` | `GET /rest/v1/products?select=*,profiles(full_name)&order=created_at.desc` |
+| `POST /api/programs` | `POST /rest/v1/products` + header `Prefer: return=representation` → 201 |
+| `PUT /api/programs/{id}` | `PATCH /rest/v1/products?id=eq.{id}` |
+| `DELETE /api/programs/{id}` | `DELETE /rest/v1/products?id=eq.{id}` |
+| Filter `?category=rumah&q=pot` | `?category=eq.rumah&name=ilike.*pot*` |
+| `Authorization: Bearer <JWT>` | Sama: `access_token` dari session Supabase Auth |
+| (tidak ada) | Header wajib `apikey: <publishable key>` |
+| Respons `{ "data": [...] }` | Respons berupa **array JSON langsung** `[...]` |
+| `config/cors.php` (`allowed_origins`) | Diatur server Supabase; dibuktikan di `api-test.html` |
+
+**Mengapa harus lewat server lokal, bukan file://?** Halaman yang dibuka dengan klik ganda (`file:///C:/...`) punya origin `null`. Browser memperlakukan setiap file sebagai origin terpisah dan memblokir `<script type="module">` dari `file://` dengan aturan CORS, sehingga seluruh JavaScript LetCycle tidak jalan. Jalankan lewat `npm start` (`http://127.0.0.1:3000`) atau VS Code Live Server (`http://127.0.0.1:5500`). `api-test.html` menampilkan peringatan bila dibuka sebagai `file://`.
+
+**Apa itu CORS di sini?** Origin halaman (`http://127.0.0.1:3000`) berbeda dengan origin API (`https://plnajhhocslogobtsext.supabase.co`), jadi request-nya *cross-origin*. Untuk request ber-header khusus (`apikey`, `Authorization`), browser lebih dulu mengirim *preflight* `OPTIONS`. Supabase menjawab dengan `Access-Control-Allow-Origin` dan `Access-Control-Allow-Headers: apikey,authorization,content-type,prefer`, sehingga browser meneruskan request aslinya dan menyerahkan respons ke JavaScript. Bila server tidak menjawab begitu (contoh: `https://example.com`), **browser** yang menolak: server tetap membalas, tetapi JavaScript hanya menerima `TypeError: Failed to fetch`. Catatan: Supabase tidak mencantumkan `Access-Control-Allow-Origin` di `Access-Control-Expose-Headers`, jadi `response.headers.get()` mengembalikan `null` untuk header itu. Nilainya dilihat di tab **Network**.
+
+Berkas:
+
+| Berkas | Isi |
+|---|---|
+| `public/Dashboard/src/core/ApiClient.js` | Pembungkus `fetch()`: `apikey`, `Content-Type`, `Authorization: Bearer`, get/post/patch/delete, pesan galat 401/403/404/409/500, log `[API] METHOD URL -> status` |
+| `public/Marketplace/src/services/ProductService.js` | CRUD produk lewat `ApiClient` (list dengan filter `eq`/`ilike`, create, update, remove) |
+| `public/Dashboard/src/services/StorageService.js` | URL publik gambar (`getPublicUrl`), upload, dan hapus file |
+| `public/Marketplace/src/models/Product.js` | Memeriksa dan memetakan satu baris JSON PostgREST |
+| `public/Marketplace/src/page/MarketplacePage.js` | State memuat / "Belum ada produk" / galat + "Coba lagi"; filter dan pencarian ke server |
+| `public/api-test.html`, `Dashboard/src/page/ApiTestPage.js`, `Dashboard/src/services/ApiDemoService.js` | Halaman demo CORS & JWT (tidak ditautkan di navbar) |
+| `public/assets/img/product-placeholder.svg` | Gambar pengganti bila `image_path` kosong atau gambar gagal dimuat |
+| `supabase/setup.sql` (bagian Fase B) | Tabel `products` + RLS, bucket `product-images` & `avatars` (2 MB, JPG/PNG/WEBP), policy Storage per folder pengguna, 6 produk contoh |
+
+**Langkah di Supabase Dashboard:**
+
+1. **SQL Editor** → jalankan ulang seluruh `supabase/setup.sql` (aman diulang). Cek **Table Editor**: `products` berisi 6 produk contoh, dan **Storage** berisi bucket `product-images` dan `avatars` (Public).
+2. **Authentication → URL Configuration**: **Site URL** = origin yang dipakai untuk membuka LetCycle, mis. `http://127.0.0.1:3000`. **Redirect URLs**: tambahkan `http://127.0.0.1:3000/**`, `http://127.0.0.1:5500/**`, dan `http://localhost:5500/**`. `127.0.0.1` dan `localhost` dianggap origin berbeda, jadi daftarkan keduanya bila keduanya dipakai.
+3. CORS REST API tidak perlu diatur: Supabase sudah mengizinkan semua origin untuk `rest/v1`. Keamanan data dijaga RLS dan JWT, bukan CORS.
+
+**Naskah demo (±5 menit):**
+
+1. Buka `http://127.0.0.1:3000/api-test.html` dengan DevTools terbuka (tab Network, filter `products`). Tunjukkan bagian Origin: frontend `http://127.0.0.1:3000`, API `https://plnajhhocslogobtsext.supabase.co`, artinya cross-origin.
+2. Klik **Panggil API (GET produk)** → 200. Di Network, tunjukkan request `OPTIONS` (preflight) dan `GET`, lalu header respons `Access-Control-Allow-Origin` dan request header `apikey`.
+3. Klik **Contoh CORS gagal** → `TypeError: Failed to fetch`; tunjukkan pesan merah "blocked by CORS policy" di Console. Galat ini berasal dari browser.
+4. Dalam keadaan belum masuk, klik **POST tanpa token** → 401.
+5. Masuk lewat halaman Masuk, kembali ke `api-test.html`, klik **POST dengan token** → 201. Di Network, tunjukkan `Authorization: Bearer eyJ...` dan tempel tokennya di jwt.io.
+6. Klik **Kirim dengan token palsu** → 401 (PGRST301, "token tidak valid").
+7. Klik **PATCH produk orang lain** dan **DELETE produk orang lain** → 200 dengan `[]`, artinya 0 baris berubah karena RLS menyaringnya.
+8. Klik **Hapus produk uji (milik sendiri)** → 200, 1 baris terhapus.
+9. Buka **Marketplace**: produk tampil dari Supabase dengan nama penjual dan placeholder. Pilih kategori **Rumah** dan ketik "pot" di pencarian, lalu tunjukkan URL `category=eq.rumah&name=ilike.*pot*` di Network dan log `[API] GET ...` di Console.
+
+**Checklist Week 13:**
+
+| Poin | Cara membuktikan |
+|---|---|
+| CORS dipahami | Jelaskan langkah 2–3 naskah demo: preflight `OPTIONS`, header `Access-Control-Allow-*`, dan galat dari browser untuk example.com |
+| Origin frontend dikenali | `api-test.html` bagian Origin menampilkan `window.location.origin` dan origin API beserta status cross-origin |
+| Frontend dapat mengakses API | Network: `GET .../rest/v1/products` status 200, Console tidak menampilkan galat CORS |
+| GET berhasil | Tombol **Panggil API** → HTTP 200; Marketplace menampilkan kartu produk |
+| POST berhasil | **POST dengan token** → 201, baris baru muncul di Table Editor `products` |
+| UPDATE berhasil | `ProductService.update()` mengirim `PATCH ?id=eq.N`; tombol Edit di halaman Produk Saya menyusul di Task 03 |
+| DELETE berhasil | **Hapus produk uji** → 200, 1 baris terhapus dan hilang dari Table Editor |
+| JSON response diproses | Body di `api-test.html` berupa array JSON; Marketplace mengubahnya menjadi kartu (`Product.fromRow`) |
+| Data tampil di frontend | Marketplace menampilkan nama, kategori, harga Rupiah, gambar/placeholder, dan nama penjual |
+| Login berhasil | Navbar menampilkan nama; Local Storage berisi `sb-plnajhhocslogobtsext-auth-token` |
+| Bearer token digunakan | Network → request POST → Request Headers memuat `Authorization: Bearer eyJ...` |
+| Protected API dapat diakses | Dengan token: POST 201; tanpa token: 401; token palsu: 401 |
+| Commit dan push selesai | `git log` menampilkan commit Minggu 13 dan GitHub menampilkan commit yang sama |
 
 ## Endpoint
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Gambar produk belum tersedia">
+  <rect width="400" height="300" fill="#E8F0E2"/>
+  <circle cx="330" cy="40" r="90" fill="#A7C957" opacity="0.18"/>
+  <g fill="none" stroke="#3A7D44" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(200 128)">
+    <path d="M-30 -22 L0 -48 L30 -22"/>
+    <path d="M-38 -8 L-38 34 L38 34 L38 -8"/>
+    <path d="M-14 34 L-14 8 L14 8 L14 34"/>
+  </g>
+  <text x="200" y="232" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700" fill="#174A4A">LetCycle</text>
+  <text x="200" y="256" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" fill="#6B7470">Gambar belum tersedia</text>
+</svg>
