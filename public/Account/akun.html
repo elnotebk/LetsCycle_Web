@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3A7D44">
+    <title>Akun Saya | LetCycle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/app.css">
+    <script type="module" src="../shared/layout/chrome.js"></script>
+    <script type="module" src="src/page/AccountPage.js"></script>
+</head>
+
+<body class="min-h-screen bg-paper text-ink">
+    <header data-site-header></header>
+
+    <main class="lc-shell">
+        <aside class="lc-sidebar" data-account-sidebar aria-label="Menu akun"></aside>
+
+        <div class="min-w-0">
+            <p class="py-16 text-center text-[14px] text-[#5B6661]" data-guard-status role="status" aria-live="polite">Memeriksa sesi login...</p>
+
+            <div class="grid gap-6" data-protected-content hidden>
+                <div>
+                    <h1 class="text-[28px] font-extrabold tracking-[-0.6px] text-ink mobile:text-[24px]">Akun Saya</h1>
+                    <p class="mt-1 text-[14px] text-[#5B6661]">Kelola foto profil dan data akunmu.</p>
+                </div>
+
+                <!-- Avatar (Week 12: upload ke bucket "avatars", path disimpan di profiles.avatar_path) -->
+                <section class="grid gap-4 rounded-[12px] border border-[#E1E8DC] bg-white p-6 mobile:p-4" aria-labelledby="avatar-title">
+                    <h2 class="text-[17px] font-extrabold text-ink" id="avatar-title">Foto profil</h2>
+                    <form class="flex flex-wrap items-center gap-5" id="avatar-form" novalidate>
+                        <div class="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-soft bg-soft text-[28px] font-extrabold text-teal" data-avatar-preview aria-hidden="true">LC</div>
+                        <div class="grid gap-2">
+                            <div class="flex flex-wrap gap-2.5">
+                                <label class="inline-flex min-h-[44px] cursor-pointer items-center rounded-[10px] border border-[#E1E8DC] bg-white px-4 text-[14px] font-bold text-ink hover:bg-soft" for="avatar-image">
+                                    Pilih foto
+                                    <input class="sr-only" id="avatar-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+                                </label>
+                                <button class="inline-flex min-h-[44px] cursor-pointer items-center rounded-[10px] bg-primary px-4 text-[14px] font-bold text-white hover:bg-[#2F6A38] disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled>Unggah foto</button>
+                            </div>
+                            <span class="text-[12px] text-[#5B6661]">JPG, PNG, atau WEBP. Maksimal 2 MB.</span>
+                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="avatar-image-error" data-field-error="image" role="alert"></span>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="grid gap-5 rounded-[12px] border border-[#E1E8DC] bg-white p-6 mobile:p-4" aria-labelledby="profile-title">
+                    <h2 class="text-[17px] font-extrabold text-ink" id="profile-title">Data akun</h2>
+                    <form class="grid max-w-[560px] gap-5" id="profile-form" novalidate>
+                        <div class="grid gap-1.5">
+                            <label class="text-[13px] font-bold text-ink" for="profile-full-name">Nama lengkap</label>
+                            <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="profile-full-name" name="full_name" type="text" maxlength="100" autocomplete="name" required>
+                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="profile-full-name-error" data-field-error="full_name"></span>
+                        </div>
+                        <div class="grid gap-1.5">
+                            <label class="text-[13px] font-bold text-ink" for="profile-username">Username</label>
+                            <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="profile-username" name="username" type="text" maxlength="30" autocomplete="username" required>
+                            <span class="text-[12px] text-[#5B6661]">Huruf kecil, angka, dan garis bawah (3–30 karakter). Tampil di navbar.</span>
+                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="profile-username-error" data-field-error="username"></span>
+                        </div>
+                        <div class="grid gap-1.5">
+                            <label class="text-[13px] font-bold text-ink" for="profile-phone">Nomor HP</label>
+                            <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="profile-phone" name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="Contoh: 0812-3456-7890">
+                            <span class="text-[12px] text-[#5B6661]">Hanya terlihat olehmu.</span>
+                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="profile-phone-error" data-field-error="phone"></span>
+                        </div>
+                        <div class="grid gap-1.5">
+                            <span class="text-[13px] font-bold text-ink">Email</span>
+                            <span class="min-h-11 rounded-[10px] border border-[#E1E8DC] bg-paper px-3.5 py-3 text-[14px] text-[#5B6661] [overflow-wrap:anywhere]" data-email></span>
+                        </div>
+                        <button class="inline-flex min-h-[46px] w-fit cursor-pointer items-center justify-center rounded-[10px] bg-primary px-6 text-[14px] font-extrabold text-white hover:bg-[#2F6A38] disabled:cursor-wait disabled:opacity-70" type="submit">Simpan Perubahan</button>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>

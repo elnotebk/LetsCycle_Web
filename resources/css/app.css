@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+    /* Elemen ber-atribut hidden harus benar-benar tersembunyi walau punya kelas flex/grid. */
+    [hidden] {
+        display: none !important;
+    }
+
     :root {
         --text-muted: #59635F;
     }
@@ -138,5 +143,120 @@
     .location-marker span {
         @apply block h-[30px] w-6 -rotate-45 border-2 border-white bg-primary shadow-[0_2px_6px_rgba(38,50,56,0.35)];
         border-radius: 50% 50% 50% 0;
+    }
+
+    /* Kontainer isi halaman: kolom tidak ikut melebar mengikuti tabel lebar (tabel cukup digeser). */
+    [data-page-body],
+    [data-protected-content] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* ===== Komponen halaman Akun / Toko / Admin (desain "Akun Pembeli dan Penjual") ===== */
+    .lc-shell {
+        @apply mx-auto grid w-[min(100%_-_48px,1280px)] grid-cols-[250px_minmax(0,1fr)] items-start gap-7 py-8 tablet:grid-cols-1 tablet:gap-5 mobile:w-[min(100%_-_28px,1280px)] mobile:py-5;
+    }
+
+    .lc-shell-wide {
+        @apply mx-auto grid w-[min(100%_-_48px,1280px)] gap-6 py-8 mobile:w-[min(100%_-_28px,1280px)] mobile:py-5;
+    }
+
+    .lc-sidebar {
+        @apply sticky top-[92px] grid gap-4 tablet:static;
+    }
+
+    .lc-card {
+        @apply rounded-[12px] border border-[#E1E8DC] bg-white;
+    }
+
+    .lc-card-body {
+        @apply p-6 mobile:p-4;
+    }
+
+    .lc-page-title {
+        @apply text-[28px] font-extrabold leading-tight tracking-[-0.6px] text-ink mobile:text-[23px];
+    }
+
+    .lc-page-subtitle {
+        @apply mt-1 text-[14px] text-[#5B6661];
+    }
+
+    .lc-section-title {
+        @apply text-[17px] font-extrabold text-ink;
+    }
+
+    .lc-btn {
+        @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-[14px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .lc-btn-primary {
+        @apply lc-btn bg-primary text-white hover:bg-[#2F6A38];
+    }
+
+    .lc-btn-secondary {
+        @apply lc-btn border border-[#E1E8DC] bg-white text-ink hover:bg-soft;
+    }
+
+    .lc-btn-danger {
+        @apply lc-btn border border-[#E5B8B0] bg-white text-[#8F342F] hover:bg-[#FBEDEC];
+    }
+
+    .lc-btn-sm {
+        @apply min-h-[38px] px-3 text-[13px];
+    }
+
+    .lc-label {
+        @apply text-[13px] font-bold text-ink;
+    }
+
+    .lc-input {
+        @apply min-h-[44px] w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-[#7C8782] hover:border-[#B7CEAF] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7];
+    }
+
+    textarea.lc-input {
+        @apply min-h-[110px] py-3 leading-[1.55];
+    }
+
+    .lc-hint {
+        @apply text-[12px] text-[#5B6661];
+    }
+
+    .lc-field-error {
+        @apply text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden;
+    }
+
+    .lc-field {
+        @apply grid content-start gap-1.5;
+    }
+
+    .lc-tabs {
+        @apply flex overflow-x-auto rounded-[12px] border border-[#E1E8DC] bg-white;
+    }
+
+    .lc-tab {
+        @apply min-h-[52px] flex-1 cursor-pointer whitespace-nowrap border-b-[3px] border-transparent px-4 text-[14px] font-semibold text-[#5B6661] hover:text-ink aria-selected:border-primary aria-selected:font-bold aria-selected:text-[#2F6A38];
+    }
+
+    .lc-table {
+        @apply w-full min-w-[720px] border-collapse text-left text-[14px];
+    }
+
+    .lc-table th {
+        @apply bg-paper px-4 py-3 text-[12px] font-bold text-[#5B6661];
+    }
+
+    .lc-table td {
+        @apply border-t border-[#E1E8DC] px-4 py-3 align-middle;
+    }
+
+    .lc-empty {
+        @apply px-5 py-12 text-center text-[14px] text-[#5B6661];
+    }
+
+    .lc-stat {
+        @apply lc-card flex items-start gap-4 p-5;
+    }
+
+    .lc-stat-icon {
+        @apply grid h-11 w-11 shrink-0 place-items-center rounded-[12px];
     }
 }

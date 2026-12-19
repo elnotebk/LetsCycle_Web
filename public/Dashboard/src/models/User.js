@@ -1,34 +1,58 @@
 const FALLBACK_NAME = "Pengguna LetCycle";
+const ROLES = ["admin", "user"];
 
 /** Pengguna yang sedang masuk: gabungan akun Supabase Auth dan baris tabel profiles. */
 export class User {
-    constructor({ id, nama, email, avatarPath = null, createdAt = null }) {
-        this.id = id;
-        this.nama = nama;
-        this.email = email;
-        this.avatarPath = avatarPath;
-        this.createdAt = createdAt;
+    constructor({
+        id, nama, email, role = "user", username = null, avatarPath = null, status = "active",
+        shopName = null, shopCity = null, shopDescription = "", shopActive = false, createdAt = null,
+    }) {
+        Object.assign(this, {
+            id, nama, email, role, username, avatarPath, status,
+            shopName, shopCity, shopDescription, shopActive, createdAt,
+        });
         Object.freeze(this);
     }
 
     /**
      * Membangun User dari data Supabase.
-     * Padanan Laravel: auth()->user() yang di-load dari tabel users.
+     * Role dibaca dari app_metadata (diisi server, tidak bisa diubah pengguna),
+     * BUKAN dari user_metadata. Padanan Laravel: auth()->user()->role.
      */
     static fromSupabase(authUser, profile = null) {
         if (!authUser || typeof authUser.id !== "string" || typeof authUser.email !== "string") {
             throw new Error("Data pengguna dari server tidak valid.");
         }
-        const nama = [profile?.full_name, authUser.user_metadata?.full_name]
-            .find((value) => typeof value === "string" && value.trim() !== "");
+        const text = (value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
+        const role = authUser.app_metadata?.role;
 
         return new User({
             id: authUser.id,
-            nama: nama?.trim() ?? FALLBACK_NAME,
+            nama: text(profile?.full_name) ?? text(authUser.user_metadata?.full_name) ?? FALLBACK_NAME,
             email: authUser.email,
-            avatarPath: typeof profile?.avatar_path === "string" ? profile.avatar_path : null,
+            role: ROLES.includes(role) ? role : "user",
+            username: text(profile?.username),
+            avatarPath: text(profile?.avatar_path),
+            status: profile?.status === "suspended" ? "suspended" : "active",
+            shopName: text(profile?.shop_name),
+            shopCity: text(profile?.shop_city),
+            shopDescription: text(profile?.shop_description) ?? "",
+            shopActive: profile?.shop_active === true,
             createdAt: profile?.created_at ?? authUser.created_at ?? null,
         });
+    }
+
+    get isAdmin() {
+        return this.role === "admin";
+    }
+
+    get isSuspended() {
+        return this.status === "suspended";
+    }
+
+    /** Nama yang tampil di navbar: username bila ada, selain itu nama lengkap. */
+    get displayName() {
+        return this.username ?? this.nama;
     }
 
     /** Mengembalikan maksimal dua huruf inisial, atau "LC" bila nama kosong. */

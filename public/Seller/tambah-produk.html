@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3A7D44">
+    <title>Tambah Produk | LetCycle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/app.css">
+    <script type="module" src="../shared/layout/chrome.js"></script>
+    <script type="module" src="src/page/ProductFormPage.js"></script>
+</head>
+
+<body class="min-h-screen bg-paper text-ink" data-form-mode="create">
+    <header data-site-header></header>
+
+    <main class="lc-shell">
+        <aside class="lc-sidebar" data-account-sidebar aria-label="Menu toko"></aside>
+
+        <div class="min-w-0">
+            <p class="py-16 text-center text-[14px] text-[#5B6661]" data-guard-status role="status" aria-live="polite">Memeriksa sesi login...</p>
+
+            <div data-protected-content hidden>
+                <div class="mb-6">
+                    <h1 class="text-[28px] font-extrabold tracking-[-0.6px] text-ink mobile:text-[24px]" data-form-title>Tambah Produk</h1>
+                    <p class="mt-1 text-[14px] text-[#5B6661]">Produk akan tampil di Marketplace setelah semua kolom wajib terisi.</p>
+                </div>
+
+                <p class="mb-5 rounded-[12px] border border-[#E5B8B0] bg-[#FBEDEC] px-4 py-3 text-[13px] font-semibold text-[#8F342F]" data-takedown-notice hidden></p>
+
+                <form class="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 lg-down:grid-cols-1" id="product-form" novalidate>
+                    <div class="grid gap-6">
+                        <!-- Foto produk (Week 12: input file bernama "image", validasi required|image|max:2048) -->
+                        <section class="grid gap-4 rounded-[12px] border border-[#E1E8DC] bg-white p-6 mobile:p-4" aria-labelledby="photo-title">
+                            <div>
+                                <h2 class="text-[17px] font-extrabold text-ink" id="photo-title">Foto produk</h2>
+                                <p class="mt-1 text-[13px] text-[#5B6661]">Foto yang jelas membantu pembeli percaya pada produk daur ulangmu.</p>
+                            </div>
+                            <label class="grid cursor-pointer place-items-center gap-2 rounded-[12px] border-2 border-dashed border-[#B7CEAF] bg-[#F7FAF4] px-6 py-10 text-center transition-colors hover:border-primary data-[dragging]:border-primary data-[dragging]:bg-soft" for="product-image" data-dropzone>
+                                <svg class="h-7 w-7 text-[#2F6A38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><polyline points="7 9 12 4 17 9"></polyline><path d="M4 20h16"></path></svg>
+                                <span class="text-[14px] font-bold text-ink">Seret foto ke sini atau <span class="text-[#2F6A38] underline">pilih dari perangkat</span></span>
+                                <span class="text-[12px] text-[#5B6661]">JPG, PNG, atau WEBP. Maksimal 2 MB per foto, sampai 5 foto.</span>
+                                <input class="sr-only" id="product-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                            </label>
+                            <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-image-error" data-field-error="image" role="alert"></span>
+                            <ul class="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3" data-photo-list aria-label="Foto yang dipilih"></ul>
+                        </section>
+
+                        <!-- Informasi produk -->
+                        <section class="grid gap-5 rounded-[12px] border border-[#E1E8DC] bg-white p-6 mobile:p-4" aria-labelledby="info-title">
+                            <div>
+                                <h2 class="text-[17px] font-extrabold text-ink" id="info-title">Informasi produk</h2>
+                                <p class="mt-1 text-[13px] text-[#5B6661]">Semua kolom bertanda wajib harus diisi sebelum produk ditampilkan.</p>
+                            </div>
+
+                            <div class="grid gap-1.5">
+                                <label class="text-[13px] font-bold text-ink" for="product-name">Nama produk (wajib)</label>
+                                <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none transition-[border-color,box-shadow] duration-[160ms] placeholder:text-[#7C8782] hover:border-[#B7CEAF] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="product-name" name="name" type="text" maxlength="100" placeholder="Contoh: Pot Tanaman Plastik Daur Ulang 20 cm" required>
+                                <span class="text-[12px] text-[#5B6661]" data-name-counter>0 dari 100 karakter</span>
+                                <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-name-error" data-field-error="name"></span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-5 sm-down:grid-cols-1">
+                                <div class="grid content-start gap-1.5">
+                                    <label class="text-[13px] font-bold text-ink" for="product-category">Kategori (wajib)</label>
+                                    <select class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3 text-[14px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="product-category" name="category_id" required>
+                                        <option value="">Pilih kategori</option>
+                                    </select>
+                                    <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-category-error" data-field-error="category_id"></span>
+                                </div>
+                                <div class="grid content-start gap-1.5">
+                                    <label class="text-[13px] font-bold text-ink" for="product-price">Harga (wajib)</label>
+                                    <div class="flex">
+                                        <span class="grid place-items-center rounded-l-[10px] border border-r-0 border-[#E1E8DC] bg-paper px-3 text-[13px] font-bold text-[#5B6661]" aria-hidden="true">Rp</span>
+                                        <input class="min-h-11 w-full rounded-r-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="product-price" name="price" type="text" inputmode="numeric" placeholder="Contoh: 35000" required>
+                                    </div>
+                                    <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-price-error" data-field-error="price"></span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-5 sm-down:grid-cols-1">
+                                <div class="grid content-start gap-1.5">
+                                    <label class="text-[13px] font-bold text-ink" for="product-stock">Stok (wajib)</label>
+                                    <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="product-stock" name="stock" type="text" inputmode="numeric" placeholder="Contoh: 24" required>
+                                    <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-stock-error" data-field-error="stock"></span>
+                                </div>
+                                <div class="grid content-start gap-1.5">
+                                    <label class="text-[13px] font-bold text-ink" for="product-weight">Berat (gram)</label>
+                                    <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="product-weight" name="weight_gram" type="text" inputmode="numeric" placeholder="Contoh: 450">
+                                    <span class="text-[12px] text-[#5B6661]">Dipakai untuk menghitung ongkos kirim.</span>
+                                    <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-weight-error" data-field-error="weight_gram"></span>
+                                </div>
+                                <div class="grid content-start gap-1.5">
+                                    <label class="text-[13px] font-bold text-ink" for="product-sku">SKU</label>
+                                    <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] uppercase text-ink outline-none placeholder:normal-case placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="product-sku" name="sku" type="text" maxlength="30" placeholder="Contoh: POT-020">
+                                    <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-sku-error" data-field-error="sku"></span>
+                                </div>
+                            </div>
+
+                            <div class="grid gap-1.5">
+                                <label class="text-[13px] font-bold text-ink" for="product-description">Deskripsi (wajib)</label>
+                                <textarea class="min-h-[120px] w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 py-3 text-[14px] leading-[1.55] text-ink outline-none placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="product-description" name="description" maxlength="2000" placeholder="Ceritakan bahan, ukuran, dan asal plastik daur ulang." required></textarea>
+                                <span class="text-[12px] text-[#5B6661]">Ceritakan bahan, ukuran, dan asal plastik daur ulang.</span>
+                                <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-description-error" data-field-error="description"></span>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="grid content-start gap-4 lg-down:order-first" aria-label="Pratinjau dan simpan">
+                        <section class="grid gap-3 rounded-[12px] border border-[#E1E8DC] bg-white p-5" aria-labelledby="preview-title">
+                            <h2 class="text-[15px] font-extrabold text-ink" id="preview-title">Pratinjau di Marketplace</h2>
+                            <div class="overflow-hidden rounded-[12px] border border-[#E1E8DC]">
+                                <img class="aspect-[4/3] w-full bg-soft object-cover" data-preview-image src="../assets/img/product-placeholder.svg" alt="">
+                                <div class="grid gap-1 p-3.5">
+                                    <strong class="text-[14px] leading-[1.35] text-ink [overflow-wrap:anywhere]" data-preview-name>Nama produk</strong>
+                                    <span class="text-[17px] font-extrabold text-[#2F6A38]" data-preview-price>Rp -</span>
+                                    <span class="text-[12px] text-[#5B6661]" data-preview-shop></span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="grid gap-2.5 rounded-[12px] border border-[#E1E8DC] bg-white p-5" aria-labelledby="checklist-title">
+                            <h2 class="text-[15px] font-extrabold text-ink" id="checklist-title">Sebelum ditampilkan</h2>
+                            <ul class="grid gap-2 text-[13px]" data-checklist></ul>
+                        </section>
+
+                        <p class="rounded-[10px] px-3 py-2.5 text-center text-[13px] font-semibold empty:hidden data-[state=error]:bg-[#FBEDEC] data-[state=error]:text-[#8F342F] data-[state=info]:bg-soft data-[state=info]:text-teal" data-form-status role="status" aria-live="polite"></p>
+
+                        <button class="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-primary px-5 text-[14px] font-extrabold text-white hover:bg-[#2F6A38] disabled:cursor-wait disabled:opacity-70" type="submit" data-submit="active">Tampilkan di Marketplace</button>
+                        <button class="inline-flex min-h-[46px] cursor-pointer items-center justify-center rounded-[10px] border border-[#E1E8DC] bg-white px-5 text-[14px] font-bold text-ink hover:bg-soft disabled:cursor-wait disabled:opacity-70" type="submit" data-submit="draft">Simpan sebagai Draft</button>
+                        <a class="inline-flex min-h-[46px] items-center justify-center rounded-[10px] border border-[#E1E8DC] bg-white px-5 text-[14px] font-bold text-ink hover:bg-soft" href="produk.html">Batal</a>
+                    </aside>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>

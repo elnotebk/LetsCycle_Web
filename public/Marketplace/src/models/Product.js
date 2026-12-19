@@ -1,47 +1,61 @@
-/** Kategori yang diizinkan (sama dengan CHECK constraint di supabase/setup.sql). */
-export const PRODUCT_CATEGORIES = Object.freeze({
-    fashion: "Fashion",
-    rumah: "Rumah",
-    furniture: "Furniture",
-    hiasan: "Hiasan",
-    aksesoris: "Aksesoris",
-});
-
 const PRICE_FORMAT = new Intl.NumberFormat("id-ID");
 
-/** Satu produk Marketplace dari tabel products (Supabase). */
+/** Status produk (sama dengan CHECK constraint di supabase/setup.sql). */
+export const PRODUCT_STATUSES = Object.freeze(["active", "draft", "out_of_stock", "taken_down"]);
+
+/** Satu produk dari tabel products (Supabase), beserta kategori, toko, dan fotonya. */
 export class Product {
-    constructor({ id, name, description, category, price, imagePath, imageUrl, sellerId, sellerName, createdAt }) {
-        Object.assign(this, { id, name, description, category, price, imagePath, imageUrl, sellerId, sellerName, createdAt });
+    constructor(fields) {
+        Object.assign(this, fields);
         Object.freeze(this);
     }
 
     /**
      * Membangun produk dari satu baris JSON PostgREST (data dari luar, jadi diperiksa dulu).
      * Padanan Laravel: ProductResource::toArray().
-     * @param {object} row baris products, boleh berisi embed profiles(full_name)
-     * @param {string|null} imageUrl URL publik dari StorageService.getPublicUrl()
+     * @param {object} row baris products dengan embed product_categories, profiles, product_images
+     * @param {(path: string|null) => Promise<string|null>|string|null} imageUrls URL publik per path
      */
-    static fromRow(row, imageUrl = null) {
+    static fromRow(row, imageUrls = {}) {
         const isText = (value) => typeof value === "string";
-        if (!row || typeof row !== "object" || !Number.isInteger(row.id) || !isText(row.name) || !isText(row.category) ||
-            !Number.isInteger(row.price) || !(row.image_path === null || isText(row.image_path)) ||
-            !(row.seller_id === null || isText(row.seller_id))) {
+        if (!row || typeof row !== "object" || !Number.isInteger(row.id) || !isText(row.name) ||
+            !Number.isInteger(row.price) || !(row.image_path === null || row.image_path === undefined || isText(row.image_path)) ||
+            !isText(row.seller_id)) {
             throw new Error("Data produk dari server tidak valid.");
         }
-        const sellerName = row.profiles?.full_name;
+        const category = row.product_categories ?? null;
+        const shop = row.profiles ?? null;
+        const images = (Array.isArray(row.product_images) ? row.product_images : [])
+            .filter((image) => isText(image?.path))
+            .sort((a, b) => a.position - b.position)
+            .map((image) => ({ path: image.path, url: imageUrls[image.path] ?? null }));
+
         return new Product({
             id: row.id,
             name: row.name,
+            sku: isText(row.sku) ? row.sku : null,
             description: isText(row.description) ? row.description : "",
-            category: row.category,
             price: row.price,
-            imagePath: row.image_path,
-            imageUrl,
+            stock: Number.isInteger(row.stock) ? row.stock : 0,
+            weightGram: Number.isInteger(row.weight_gram) ? row.weight_gram : null,
+            status: PRODUCT_STATUSES.includes(row.status) ? row.status : "active",
+            takedownReason: isText(row.takedown_reason) ? row.takedown_reason : null,
+            imagePath: row.image_path ?? null,
+            imageUrl: imageUrls[row.image_path] ?? null,
+            images,
+            categoryId: Number.isInteger(row.category_id) ? row.category_id : category?.id ?? null,
+            category: category && isText(category.name) ? { id: category.id, name: category.name, slug: category.slug } : null,
             sellerId: row.seller_id,
-            sellerName: isText(sellerName) && sellerName.trim() ? sellerName.trim() : null,
+            shopName: isText(shop?.shop_name) && shop.shop_name.trim() ? shop.shop_name.trim() : null,
+            sellerName: isText(shop?.full_name) && shop.full_name.trim() ? shop.full_name.trim() : null,
+            shopCity: isText(shop?.shop_city) ? shop.shop_city : null,
             createdAt: row.created_at ?? null,
         });
+    }
+
+    /** Semua path foto (utama + galeri), untuk dihapus dari Storage. */
+    get allImagePaths() {
+        return [...new Set([this.imagePath, ...this.images.map((image) => image.path)].filter(Boolean))];
     }
 
     /** Harga format Rupiah, mis. "Rp 45.000". */
@@ -50,16 +64,15 @@ export class Product {
     }
 
     get categoryLabel() {
-        return PRODUCT_CATEGORIES[this.category] ?? this.category;
+        return this.category?.name ?? "Lainnya";
     }
 
-    /** Nama penjual; produk contoh (seller_id NULL) ditampilkan sebagai milik LetCycle. */
+    /** Nama toko penjual (atau nama pemiliknya bila toko belum bernama). */
     get sellerLabel() {
-        if (this.sellerId === null) return "LetCycle";
-        return this.sellerName ?? "Penjual LetCycle";
+        return this.shopName ?? this.sellerName ?? "Penjual LetCycle";
     }
 
-    /** True bila produk ini milik pengguna tertentu (untuk tombol Edit/Hapus di Task 03). */
+    /** True bila produk ini milik pengguna tertentu (untuk tombol Edit/Hapus). */
     isOwnedBy(userId) {
         return Boolean(userId) && this.sellerId === userId;
     }

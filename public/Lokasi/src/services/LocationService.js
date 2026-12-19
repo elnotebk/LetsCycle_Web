@@ -1,34 +1,34 @@
-import { ApiClient, getApiOrigin } from "../../../Dashboard/src/services/ApiClient.js";
+import { TpsService } from "../../../Dashboard/src/services/ContentService.js";
 import { Location } from "../models/Location.js";
 
-/** Retrieves location records from the LetCycle API. */
+/**
+ * Lokasi penukaran sampah dari tabel tps_locations (Supabase), dikelola admin di panel /AdminPanel.
+ * Antarmuka method sama dengan versi Laravel lama (/api/locations), sehingga komponen peta tidak berubah.
+ */
 export class LocationService {
-    /** Creates a location service with an injectable API client. */
-    constructor(apiClient = new ApiClient(`${getApiOrigin()}/api`)) {
-        this.apiClient = apiClient;
+    #tps;
+
+    constructor(tps = new TpsService()) {
+        this.#tps = tps;
     }
 
-    /** Fetches locations matching the supplied search and city filters. */
+    /** Lokasi aktif yang cocok dengan kata kunci (nama/alamat) dan kota. */
     async fetchAll({ q = "", kota = "" } = {}) {
-        const params = new URLSearchParams();
-        if (q.trim()) params.set("q", q.trim());
-        if (kota.trim()) params.set("kota", kota.trim());
-        const query = params.toString();
-        const suffix = query ? `?${query}` : "";
-        const result = await this.apiClient.get(`/locations${suffix}`);
-        if (!Array.isArray(result.locations)) {
-            throw new Error("Server API mengirim daftar lokasi yang tidak valid.");
-        }
-        return result.locations.map((location) => Location.fromJSON(location));
+        const rows = await this.#tps.list({ search: q, city: kota });
+        return rows.map((row) => Location.fromJSON({
+            id: row.id,
+            nama: row.name,
+            alamat: [row.address, row.open_hours].filter(Boolean).join(" · "),
+            telepon: row.phone ?? "",
+            kota: row.city,
+            lat: Number(row.lat),
+            lng: Number(row.lng),
+        }));
     }
 
-    /** Fetches the distinct city names available for filtering. */
+    /** Daftar kota unik untuk filter. */
     async fetchCities() {
-        const result = await this.apiClient.get("/locations/cities");
-        if (!Array.isArray(result.cities) ||
-            !result.cities.every((city) => typeof city === "string")) {
-            throw new Error("Server API mengirim daftar kota yang tidak valid.");
-        }
-        return result.cities;
+        const rows = await this.#tps.list();
+        return [...new Set(rows.map((row) => row.city))].sort((a, b) => a.localeCompare(b, "id"));
     }
 }

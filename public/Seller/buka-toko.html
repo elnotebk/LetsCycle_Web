@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3A7D44">
+    <title>Buka Toko | LetCycle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/app.css">
+    <script type="module" src="../shared/layout/chrome.js"></script>
+    <script type="module" src="src/page/OpenShopPage.js"></script>
+</head>
+
+<body class="min-h-screen bg-paper text-ink">
+    <header data-site-header></header>
+
+    <main class="lc-shell">
+        <aside class="lc-sidebar" data-account-sidebar aria-label="Menu akun"></aside>
+
+        <div class="min-w-0">
+            <p class="py-16 text-center text-[14px] text-[#5B6661]" data-guard-status role="status" aria-live="polite">Memeriksa sesi login...</p>
+
+            <section class="max-w-[640px] rounded-[12px] border border-[#E1E8DC] bg-white p-7 mobile:p-5" data-protected-content hidden aria-labelledby="shop-title">
+                <p class="mb-2 text-[12px] font-extrabold uppercase tracking-[1.4px] text-teal">Mode Penjual</p>
+                <h1 class="text-[26px] font-extrabold tracking-[-0.6px] text-ink" id="shop-title">Buka Toko Saya</h1>
+                <p class="mt-1.5 text-[14px] leading-[1.55] text-[#5B6661]">Cukup sekali. Akunmu tetap bisa belanja seperti biasa, dan produk daur ulangmu bisa tampil di Marketplace.</p>
+
+                <form class="mt-6 grid gap-5" id="shop-form" novalidate>
+                    <div class="grid gap-1.5">
+                        <label class="text-[13px] font-bold text-ink" for="shop-name">Nama toko (wajib)</label>
+                        <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="shop-name" name="shopName" type="text" maxlength="60" placeholder="Contoh: Kriya Plastik Malang" required>
+                        <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="shop-name-error" data-field-error="shopName"></span>
+                    </div>
+                    <div class="grid gap-1.5">
+                        <label class="text-[13px] font-bold text-ink" for="shop-city">Kota (wajib)</label>
+                        <input class="min-h-11 w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[14px] text-ink outline-none placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="shop-city" name="shopCity" type="text" maxlength="60" placeholder="Contoh: Malang" required>
+                        <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="shop-city-error" data-field-error="shopCity"></span>
+                    </div>
+                    <div class="grid gap-1.5">
+                        <label class="text-[13px] font-bold text-ink" for="shop-description">Deskripsi toko</label>
+                        <textarea class="min-h-[110px] w-full rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 py-3 text-[14px] leading-[1.55] text-ink outline-none placeholder:text-[#7C8782] focus:border-primary focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] aria-[invalid=true]:bg-[#FFF8F7]" id="shop-description" name="shopDescription" maxlength="500" placeholder="Ceritakan produk daur ulang yang kamu buat."></textarea>
+                        <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="shop-description-error" data-field-error="shopDescription"></span>
+                    </div>
+                    <p class="rounded-[10px] bg-[#FBEDEC] px-3 py-2.5 text-[13px] font-semibold text-[#8F342F] empty:hidden" data-form-status role="alert"></p>
+                    <button class="inline-flex min-h-[46px] cursor-pointer items-center justify-center rounded-[10px] bg-primary px-5 text-[14px] font-extrabold text-white hover:bg-[#2F6A38] disabled:cursor-wait disabled:opacity-70" type="submit">Buka Toko</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</body>
+
+</html>

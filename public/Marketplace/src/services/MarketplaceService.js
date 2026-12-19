@@ -1,43 +1,65 @@
+import { CartService, WishlistService } from "../../../Dashboard/src/services/ShoppingService.js";
+import { Cart } from "../models/Cart.js";
+import { Wishlist } from "../models/Wishlist.js";
+import { ProductPublishService } from "./ProductPublishService.js";
 import { ProductService } from "./ProductService.js";
-import { SavedProductsStore } from "./SavedProductsStore.js";
 
-/** Mengambil katalog produk (Supabase REST) dan mengelola keranjang/favorit akun yang sedang masuk. */
+/**
+ * Katalog (Supabase REST) + keranjang & favorit milik akun yang masuk.
+ * Keranjang/favorit kini disimpan di tabel cart_items & wishlists (dijaga RLS user_id = auth.uid()),
+ * sehingga sama di web dan aplikasi mobile.
+ */
 export class MarketplaceService {
     #products;
-    #savedProducts;
+    #cart;
+    #wishlist;
+    #publisher;
 
-    constructor(products = new ProductService(), savedProducts = new SavedProductsStore()) {
+    constructor(products = new ProductService(), cart = new CartService(), wishlist = new WishlistService(),
+        publisher = new ProductPublishService(products)) {
         this.#products = products;
-        this.#savedProducts = savedProducts;
+        this.#cart = cart;
+        this.#wishlist = wishlist;
+        this.#publisher = publisher;
     }
 
-    /** Mengambil produk dari GET /rest/v1/products dengan filter kategori & nama di server. */
+    /** Mengambil produk dari GET /rest/v1/products dengan filter kategori, nama, dan toko di server. */
     async fetchProducts(filter = {}) {
         return this.#products.list(filter);
     }
 
-    /** Memilih akun (id Supabase) pemilik keranjang dan favorit. */
-    useAccount(userId) {
-        this.#savedProducts.useAccount(userId);
+    /** Menghapus produk milik sendiri beserta fotonya di Storage. */
+    async deleteProduct(product) {
+        return this.#publisher.remove(product);
     }
 
+    /** Dipertahankan agar MarketplacePage tidak berubah; akun ditentukan oleh token. */
+    useAccount() {}
+
     async fetchCart() {
-        return this.#savedProducts.getCart();
+        const rows = await this.#cart.ids();
+        return new Cart(rows.map((row) => ({ productId: row.product_id, quantity: row.qty })));
     }
 
     async addToCart(productId) {
-        return this.#savedProducts.addToCart(productId);
+        await this.#cart.add(productId, 1);
+        window.dispatchEvent(new CustomEvent("letcycle:cart-updated"));
+        return this.fetchCart();
     }
 
     async removeFromCart(productId) {
-        return this.#savedProducts.removeFromCart(productId);
+        await this.#cart.remove(productId);
+        window.dispatchEvent(new CustomEvent("letcycle:cart-updated"));
+        return this.fetchCart();
     }
 
     async fetchWishlist() {
-        return this.#savedProducts.getWishlist();
+        return new Wishlist(await this.#wishlist.ids());
     }
 
     async toggleWishlist(productId) {
-        return this.#savedProducts.toggleWishlist(productId);
+        const saved = (await this.#wishlist.ids()).includes(productId);
+        await this.#wishlist.toggle(productId, saved);
+        return this.fetchWishlist();
     }
 }

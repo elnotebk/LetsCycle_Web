@@ -4,7 +4,6 @@ import { FormValidator } from "../validators/FormValidator.js";
 import { AuthFormPage } from "./AuthFormPage.js";
 
 const SUCCESS_MESSAGE_MILLISECONDS = 1200;
-const DASHBOARD_URL = new URL("../../index.html", import.meta.url).href;
 
 /** Pesan yang ditampilkan saat halaman login dibuka dengan ?reason=... */
 const REASON_MESSAGES = {
@@ -40,15 +39,14 @@ export class LoginPage extends AuthFormPage {
         return this.authService.login(values);
     }
 
-    /** Menyapa pengguna lalu kembali ke halaman asal (atau Dashboard). */
+    /**
+     * Menyapa pengguna lalu mengarahkan sesuai role dari token (app_metadata.role):
+     * admin -> panel /Admin, user -> halaman asal (?next=) atau Dashboard.
+     */
     async onSuccess(user) {
         this.setStatus(`Berhasil masuk. Selamat datang, ${user.nama}!`, "success");
         await new Promise((resolve) => window.setTimeout(resolve, SUCCESS_MESSAGE_MILLISECONDS));
-        window.location.assign(this.#destination);
-    }
-
-    get #destination() {
-        return AuthGuard.safeRedirect(this.#params.get("redirect"), DASHBOARD_URL);
+        window.location.assign(AuthGuard.destinationFor(user, this.#params.get("next") ?? this.#params.get("redirect")));
     }
 
     async #showIncomingMessage() {

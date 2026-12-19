@@ -27,6 +27,7 @@ export class ApiTestPage {
             "patch-others": () => this.#service.patchOthersProduct(),
             "delete-others": () => this.#service.deleteOthersProduct(),
             "delete-test-product": () => this.#service.deleteLastTestProduct(),
+            "admin-as-user": () => this.#service.adminDataAsUser(),
         };
         document.querySelectorAll("[data-action]").forEach((button) => {
             button.addEventListener("click", () => this.#run(button, actions[button.dataset.action]));

@@ -86,7 +86,8 @@ export class LocationListComponent {
         phone.addEventListener("click", (event) => event.stopPropagation());
         phone.append(this.#icon("☎"), document.createTextNode(location.telepon));
 
-        item.append(title, directions, address, phone);
+        item.append(title, directions, address);
+        if (location.telepon) item.append(phone);
         return item;
     }
 

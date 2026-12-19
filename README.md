@@ -488,7 +488,7 @@ Berkas:
 
 **Langkah di Supabase Dashboard:**
 
-1. **SQL Editor** → jalankan ulang seluruh `supabase/setup.sql` (aman diulang). Cek **Table Editor**: `products` berisi 6 produk contoh, dan **Storage** berisi bucket `product-images` dan `avatars` (Public).
+1. **SQL Editor** → jalankan seluruh `supabase/setup.sql`, lalu `supabase/seed.sql` (keduanya aman diulang). Cek **Table Editor**: `product_categories` berisi 5 kategori, dan **Storage** berisi bucket `product-images`, `avatars`, dan `news-images` (Public). Produk muncul setelah penjual menambahkannya (lihat bagian berikut).
 2. **Authentication → URL Configuration**: **Site URL** = origin yang dipakai untuk membuka LetCycle, mis. `http://127.0.0.1:3000`. **Redirect URLs**: tambahkan `http://127.0.0.1:3000/**`, `http://127.0.0.1:5500/**`, dan `http://localhost:5500/**`. `127.0.0.1` dan `localhost` dianggap origin berbeda, jadi daftarkan keduanya bila keduanya dipakai.
 3. CORS REST API tidak perlu diatur: Supabase sudah mengizinkan semua origin untuk `rest/v1`. Keamanan data dijaga RLS dan JWT, bukan CORS.
 
@@ -521,6 +521,80 @@ Berkas:
 | Bearer token digunakan | Network → request POST → Request Headers memuat `Authorization: Bearer eyJ...` |
 | Protected API dapat diakses | Dengan token: POST 201; tanpa token: 401; token palsu: 401 |
 | Commit dan push selesai | `git log` menampilkan commit Minggu 13 dan GitHub menampilkan commit yang sama |
+
+### Supabase lanjutan — Toko, upload foto, dan role admin/user
+
+Satu akun bisa menjadi **pembeli sekaligus penjual**. Role sistem hanya dua: `admin` dan `user`, disimpan di `auth.users.raw_app_meta_data.role` (muncul di JWT sebagai `app_metadata.role`, tidak bisa diubah pengguna sendiri). Pemetaan lengkap materi Laravel → Supabase ada di [`docs/mapping-laravel-supabase.md`](docs/mapping-laravel-supabase.md).
+
+**Menyiapkan database:** jalankan `supabase/setup.sql` lalu `supabase/seed.sql` di SQL Editor (aman diulang). Skema mencakup profil + toko, kategori, produk + foto (maks. 5), alamat, keranjang, pesanan (alur status lewat fungsi RPC), ulasan, berita, lokasi TPS, kategori sampah, dan log admin. Semua tabel memakai RLS.
+
+**Akun demo:** daftar dua akun lewat halaman Daftar (mis. `admin@letcycle.test` dan `user@letcycle.test`), konfirmasi emailnya, lalu jadikan salah satunya admin:
+
+```sql
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where email = 'admin@letcycle.test';
+```
+
+Akun tersebut harus keluar lalu masuk lagi agar token barunya membawa role admin. Admin diarahkan ke `/AdminPanel/index.html` setelah login; user biasa ke beranda atau halaman asal (`?next=`). Folder panel admin sengaja bernama `AdminPanel`, bukan `Admin`: di Windows nama folder tidak membedakan huruf besar/kecil, sehingga folder `Admin` akan menutupi rute Laravel `/admin/login` dan `/admin/products` (Week 9).
+
+**Halaman baru:**
+
+| Halaman | Guard | Isi |
+|---|---|---|
+| `Account/akun.html` | login | Akun Saya: nama, username, nomor HP (hanya terlihat pemilik), upload avatar ke bucket `avatars` |
+| `Seller/buka-toko.html` | login | Buka Toko sekali (nama toko, kota, deskripsi → `shop_active = true`) |
+| `Seller/produk.html` | toko aktif | Produk Saya: tab status, cari nama/SKU, filter kategori, paginasi, Edit, Hapus (dialog konfirmasi) |
+| `Seller/tambah-produk.html`, `edit-produk.html` | toko aktif | Form produk + seret-lepas foto (maks. 5, 2 MB, JPG/PNG/WEBP), pratinjau kartu, checklist, Tampilkan / Simpan sebagai Draft |
+| `AdminPanel/index.html` | role admin | Beranda panel admin (menu lengkap dibangun di fase berikutnya) |
+
+`Marketplace/jual.html` dan `Dashboard/src/page/profile.html` kini hanya mengalihkan ke `Seller/tambah-produk.html` dan `Account/akun.html`.
+
+**Uji di browser (Week 12 & 13):**
+
+- [ ] Akun A membuka `Seller/produk.html` sebelum buka toko → diarahkan ke Buka Toko; setelah toko dibuka → kembali ke Produk Saya.
+- [ ] Tambah Produk: pilih foto 1,2 MB → lolos dengan label "Foto utama"; foto 3 MB → "… melebihi 2 MB."; file PDF → "File harus gambar JPG, PNG, atau WEBP."; tanpa foto lalu "Tampilkan" → "Foto produk wajib diunggah minimal 1."; harga kosong → "Harga wajib diisi dan harus berupa angka."
+- [ ] Simpan → toast sukses di Produk Saya; file ada di Storage `product-images/<id akun>/…`, kolom `image_path` dan tabel `product_images` berisi path tersebut; produk tampil di Marketplace dengan fotonya.
+- [ ] Simpan sebagai Draft → tidak tampil di Marketplace, muncul di tab Draft.
+- [ ] Edit: ganti foto → foto baru terunggah, foto lama hilang dari Storage. Hapus → dialog konfirmasi → baris dan file terhapus tanpa reload halaman.
+- [ ] Di Marketplace, tombol Edit/Hapus hanya muncul pada kartu produk milik akun yang sedang masuk.
+- [ ] Akun Saya: unggah avatar → tampil di navbar dan sidebar; avatar lama terhapus dari bucket `avatars`.
+- [ ] Akun B (bukan admin) membuka `AdminPanel/index.html` → kembali ke beranda dengan pesan "Tidak punya akses ke halaman tersebut."; akun admin → panel terbuka.
+- [ ] `api-test.html`: tombol "Akses data admin (user biasa)" → 403; "PATCH/DELETE produk orang lain" → 0 baris berubah.
+- [ ] Postman folder "5. Supabase": login, GET, POST tanpa token (401), token palsu (401), POST/PATCH/DELETE dengan token, RPC admin (403).
+
+### Fitur lengkap: pembeli, penjual, admin, konten (Fase 5–8)
+
+> Setelah memperbarui kode, **jalankan ulang `supabase/setup.sql` lalu `supabase/seed.sql`** di SQL Editor (aman diulang, data lama tetap). Versi ini menambah status `paid`, tabel `wishlists`, `notifications`, `withdrawals`, fungsi `process_order`, `seller_balance`, `request_withdrawal`, dan kolom `tps_locations.phone`.
+
+Semua halaman akun memakai kerangka yang sama: navbar (menu, cari produk, pill mode, keranjang, avatar), sidebar 250px dengan sakelar **Pembeli | Penjual**, lalu konten. Di layar ≤900px sidebar pindah ke atas dan menunya menjadi baris yang bisa digeser; tabel lebar bisa digeser ke samping.
+
+| Mode | Halaman | Isi |
+|---|---|---|
+| Pembeli | `Marketplace/produk.html?id=` | Detail produk: galeri, toko, stok, jumlah, keranjang, wishlist, ulasan |
+| Pembeli | `Marketplace/keranjang.html`, `checkout.html` | Keranjang per toko (tabel `cart_items`), pilih alamat, RPC `checkout` membuat satu pesanan per toko (ongkir flat Rp9.000) |
+| Pembeli | `Account/pesanan.html` | Pesanan Saya: tab Semua / Belum Bayar / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; Bayar (simulasi), Batalkan, Lacak, Pesanan Diterima, Nilai, Beli Lagi, Ajukan Pengembalian |
+| Pembeli | `Account/wishlist.html`, `alamat.html`, `notifikasi.html` | Wishlist, alamat (satu alamat utama), notifikasi otomatis dari trigger database |
+| Penjual | `Seller/ringkasan.html` | Kartu statistik: perlu diproses, dalam pengiriman, selesai & pendapatan bulan ini |
+| Penjual | `Seller/pesanan-masuk.html` | Tab Perlu Diproses / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; **Proses Pesanan** (paid → packed), **Input Resi** (packed → shipped), Lacak, Detail; badge jumlah di sidebar |
+| Penjual | `Seller/saldo.html`, `ulasan.html`, `pengaturan.html` | Saldo tersedia/tertahan + penarikan (simulasi, hanya 4 digit rekening disimpan), ulasan pembeli, pengaturan toko |
+| Admin | `AdminPanel/index.html` | Statistik: pengguna, toko aktif, produk aktif, pesanan & GMV bulan ini, sengketa |
+| Admin | `AdminPanel/pengguna.html`, `produk.html`, `pesanan.html` | Tangguhkan/aktifkan akun, turunkan/pulihkan produk (dengan alasan), setujui/tolak pengembalian |
+| Admin | `AdminPanel/berita.html`, `tps.html`, `kategori.html` | CRUD berita (sampul ke bucket `news-images`), lokasi TPS/bank sampah, kategori produk & harga sampah per kg |
+| Admin | `AdminPanel/laporan.html`, `log.html` | Ekspor CSV pesanan/produk, log aktivitas admin |
+| Publik | `News/index.html`, `detail.html`; Dashboard; Lokasi | Berita terbaru di Dashboard, Maps dari `tps_locations`, harga sampah dari `waste_categories` |
+
+Alur status pesanan: `unpaid` → (Bayar) `paid` → (Proses Pesanan) `packed` → (Input Resi) `shipped` → (Pesanan Diterima) `completed` → (opsional, ≤7 hari) `return_requested` → admin: `returned` / kembali `completed`. Pesanan belum dibayar lewat 24 jam dibatalkan otomatis dan stok dikembalikan. Semua perubahan status lewat fungsi RPC, sehingga tidak bisa dilompati dari browser.
+
+**Uji di browser (Fase 5–8):**
+
+- [ ] Akun pembeli: tambah alamat → tambah produk ke keranjang (ikon keranjang di navbar ikut bertambah) → Checkout → Buat Pesanan → muncul di tab Belum Bayar → Bayar Sekarang.
+- [ ] Akun penjual: Pesanan Masuk menampilkan badge 1 → Proses Pesanan → Input Resi (JNE, JN0098123) → pembeli mendapat notifikasi "Pesanan dikirim".
+- [ ] Pembeli: Pesanan Diterima → Nilai (bintang + ulasan) → ulasan tampil di detail produk dan di Ulasan Pembeli penjual.
+- [ ] Penjual: Saldo bertambah setelah pesanan selesai; Tarik Saldo melebihi saldo ditolak "Saldo tidak mencukupi."
+- [ ] Pembeli: Ajukan Pengembalian → admin menyetujui di Pesanan & Sengketa → status Dikembalikan + notifikasi.
+- [ ] Admin: turunkan produk → hilang dari Marketplace, penjual mendapat notifikasi; tangguhkan akun → akun itu tidak bisa checkout/menambah produk.
+- [ ] Admin: tulis & terbitkan berita dengan sampul → tampil di Dashboard dan `News/`; tambah lokasi TPS → tampil di Maps.
+- [ ] Laporan: unduh CSV pesanan dan produk; Log Aktivitas mencatat semua aksi admin.
+- [ ] Akun non-admin membuka `AdminPanel/` → kembali ke beranda dengan pesan "Tidak punya akses".
 
 ## Endpoint
 

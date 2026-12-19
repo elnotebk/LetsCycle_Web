@@ -15,8 +15,9 @@ export class Location {
     static fromJSON(value) {
         if (!value || typeof value !== "object" ||
             !Number.isInteger(value.id) ||
-            !["nama", "alamat", "telepon", "kota"].every((key) =>
+            !["nama", "alamat", "kota"].every((key) =>
                 typeof value[key] === "string" && value[key].trim()) ||
+            typeof value.telepon !== "string" || // telepon boleh kosong (kolom phone opsional)
             !Number.isFinite(value.lat) || !Number.isFinite(value.lng) ||
             value.lat < -90 || value.lat > 90 || value.lng < -180 || value.lng > 180) {
             throw new Error("Data lokasi dari server tidak valid.");

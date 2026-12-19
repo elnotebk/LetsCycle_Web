@@ -153,8 +153,16 @@ export class ApiClient {
         const details = body ?? null;
         const make = (message) => new ApiError(message, { status, code, details });
 
+        // Pesan dari fungsi/trigger LetCycle (raise exception ... errcode 'P0001') sudah berbahasa Indonesia.
+        if (code === "P0001" && typeof body?.message === "string" && body.message) {
+            return make(body.message);
+        }
         if (code === "PGRST301" || code === "PGRST303") {
             return make("Token tidak valid atau sudah kedaluwarsa. Silakan masuk lagi."); // padanan "Token is invalid."
+        }
+        if (code === "PGRST201" || status === 300) {
+            // Kesalahan penulisan query (bukan kesalahan pengguna): relasi embed ambigu.
+            return make("Query API ambigu: sebutkan nama relasinya, mis. profiles!products_seller_id_fkey(...).");
         }
         if (code === "PGRST205" || code === "42P01") {
             return make("Tabel belum dibuat di Supabase. Jalankan supabase/setup.sql di SQL Editor.");
@@ -166,7 +174,7 @@ export class ApiClient {
         switch (status) {
             case 400: return make("Permintaan tidak valid. Periksa data yang dikirim.");
             case 401: return make("Anda belum masuk atau sesi sudah berakhir. Silakan masuk terlebih dahulu."); // padanan 401 Unauthenticated
-            case 403: return make("Anda tidak memiliki izin untuk aksi ini (ditolak Row Level Security).");
+            case 403: return make("Kamu tidak punya akses ke data ini (ditolak Row Level Security).");
             case 404: return make("Data atau alamat API tidak ditemukan.");
             case 409: return make("Data bentrok dengan data lain (duplikat atau masih dipakai).");
             case 413: return make("Data yang dikirim terlalu besar.");

@@ -87,6 +87,7 @@ export class LocationMapComponent {
         phone.href = `tel:${location.telepon.replace(/[^\d+]/g, "")}`;
         phone.className = "!text-muted";
         phone.textContent = location.telepon;
+        phone.hidden = !location.telepon;
         const directions = document.createElement("a");
         directions.href = location.directionsUrl;
         directions.target = "_blank";

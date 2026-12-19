@@ -1112,6 +1112,482 @@
           ]
         }
       ]
+    },
+    {
+      "name": "5. Supabase (Week 12–13)",
+      "description": "REST API Supabase (PostgREST). Header wajib: apikey (publishable key). Login dulu (request pertama) agar {{supabase_token}} terisi. POST butuh akun yang sudah Buka Toko. category_id 4 = Hiasan pada seed.sql; sesuaikan bila berbeda.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{supabase_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Login Supabase -> simpan token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "token"
+              ],
+              "query": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Padanan POST /api/v1/auth/login. Isi email & password akun Supabase milikmu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"email-akun-kamu@example.com\",\n  \"password\": \"password-kamu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Ada access_token (JWT) dan refresh_token\", () => { pm.expect(json.access_token.split(\".\").length).to.eql(3); pm.expect(json.refresh_token).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"supabase_token\", json.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET produk aktif (publik, tanpa token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/rest/v1/products?select=id,name,price,status,product_categories(name)&status=eq.active&order=created_at.desc",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "select",
+                  "value": "id,name,price,status,product_categories(name)"
+                },
+                {
+                  "key": "status",
+                  "value": "eq.active"
+                },
+                {
+                  "key": "order",
+                  "value": "created_at.desc"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Padanan GET /api/programs. Respons berupa array JSON langsung."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 & array\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST produk TANPA token (ditolak)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Prefer",
+                "value": "return=representation"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/rest/v1/products",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Produk Uji Postman\",\n  \"description\": \"Dibuat dari koleksi Postman untuk demo CRUD Supabase.\",\n  \"category_id\": 4,\n  \"price\": 15000,\n  \"stock\": 3,\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 (role anon tidak boleh INSERT)\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST produk dengan token PALSU (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/rest/v1/products",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwYWxzdSJ9.dGFuZGEtdGFuZ2FuLXBhbHN1",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Produk Uji Postman\",\n  \"description\": \"Dibuat dari koleksi Postman untuk demo CRUD Supabase.\",\n  \"category_id\": 4,\n  \"price\": 15000,\n  \"stock\": 3,\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 PGRST301\", () => { pm.response.to.have.status(401); pm.expect(pm.response.json().code).to.eql(\"PGRST301\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST produk DENGAN token -> 201, simpan id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Prefer",
+                "value": "return=representation"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/rest/v1/products",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "products"
+              ]
+            },
+            "description": "Padanan POST /api/programs. seller_id diisi server dari token (auth.uid()).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Produk Uji Postman\",\n  \"description\": \"Dibuat dari koleksi Postman untuk demo CRUD Supabase.\",\n  \"category_id\": 4,\n  \"price\": 15000,\n  \"stock\": 3,\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"supabaseProductId\", pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH produk milik sendiri",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Prefer",
+                "value": "return=representation"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/rest/v1/products?id=eq.{{supabaseProductId}}",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "eq.{{supabaseProductId}}"
+                }
+              ]
+            },
+            "description": "Padanan PUT /api/programs/{id}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 17500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 & harga berubah\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()[0].price).to.eql(17500); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE produk milik sendiri",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Prefer",
+                "value": "return=representation"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/rest/v1/products?id=eq.{{supabaseProductId}}",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "eq.{{supabaseProductId}}"
+                }
+              ]
+            },
+            "description": "Padanan DELETE /api/programs/{id}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200, 1 baris terhapus\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.length(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RPC admin_list_users sebagai user biasa (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseKey}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabaseUrl}}/rest/v1/rpc/admin_list_users",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "admin_list_users"
+              ]
+            },
+            "description": "Fungsi khusus admin; role diambil dari app_metadata.role di JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"p_search\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 untuk role user\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -1125,6 +1601,22 @@
     },
     {
       "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "supabaseUrl",
+      "value": "https://plnajhhocslogobtsext.supabase.co"
+    },
+    {
+      "key": "supabaseKey",
+      "value": "sb_publishable_7M0ksQFuI7ffWeWimGVTKA_agd_uk1p"
+    },
+    {
+      "key": "supabase_token",
+      "value": ""
+    },
+    {
+      "key": "supabaseProductId",
       "value": ""
     }
   ]

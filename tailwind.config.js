@@ -5,6 +5,7 @@ module.exports = {
     theme: {
         // Desktop-first: max-width screens, widest first so narrower ones win.
         screens: {
+            "xl-down": { max: "1280px" },
             "lg-down": { max: "1024px" },
             "tablet": { max: "900px" },
             "md-down": { max: "760px" },

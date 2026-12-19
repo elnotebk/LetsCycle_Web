@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="../assets/css/app.css">
     <script type="module" src="src/component/DashboardInteractions.js"></script>
     <script type="module" src="src/component/NavbarComponent.js"></script>
+    <script type="module" src="src/component/DashboardContent.js"></script>
 </head>
 
 <body>
@@ -156,7 +157,7 @@
                     <h2 class="text-[clamp(25px,3vw,36px)] font-extrabold leading-[1.25] tracking-[-0.8px] text-ink mobile:text-[25px]" id="categories-title">Kategori sampah yang diterima</h2>
                     <p class="mt-2 text-[14px] text-muted mobile:text-[12px]">Pilih material yang sudah kamu pilah untuk mulai mengumpulkan saldo.</p>
                 </div>
-                <div class="grid grid-cols-4 gap-[15px] tablet:grid-cols-2 mobile:grid-cols-1 mobile:gap-2.5">
+                <div class="grid grid-cols-4 gap-[15px] tablet:grid-cols-2 mobile:grid-cols-1 mobile:gap-2.5" data-waste-grid>
                     <article class="grid min-h-[145px] grid-cols-[44px_minmax(0,1fr)] items-center gap-x-[13px] gap-y-[11px] overflow-hidden rounded-[15px] border border-line bg-[linear-gradient(145deg,#FFFFFF,#FBFCF9)] p-[18px] shadow-[0_5px_16px_rgba(38,50,56,0.045)] transition-[transform,box-shadow] duration-[180ms] hover:-translate-y-1 hover:shadow-[0_13px_28px_rgba(38,50,56,0.11)] mobile:min-h-[91px] mobile:grid-cols-[38px_minmax(0,1fr)_auto] mobile:gap-2.5 mobile:rounded-[12px] mobile:p-3.5 tiny:grid-cols-[34px_minmax(0,1fr)]">
                         <span class="row-span-2 grid h-[42px] w-[42px] place-items-center rounded-[11px] bg-soft text-primary text-[21px] font-bold mobile:row-auto mobile:h-9 mobile:w-9 mobile:rounded-[9px] mobile:text-[18px]" aria-hidden="true">♧</span>
                         <div><h3 class="text-[15px] font-bold leading-[1.5] mobile:text-[13px]">Plastik botol</h3><p class="mt-px text-[12px] text-muted mobile:text-[9px] mobile:leading-[1.4]">Botol PET bersih dan kering</p></div>
@@ -197,6 +198,18 @@
                     <article class="gallery-card group relative h-[260px] min-w-0 snap-start overflow-hidden rounded-[17px] bg-soft shadow-[0_12px_28px_rgba(38,50,56,0.12)] transition-[box-shadow,transform] duration-[180ms] hover:-translate-y-1 hover:shadow-[0_18px_34px_rgba(38,50,56,0.18)] mobile:h-[195px] mobile:rounded-[13px]"><img class="h-full w-full object-cover transition-transform duration-[250ms] group-hover:scale-[1.04]" src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="Lingkungan hijau yang dijaga bersama" loading="lazy"><span class="absolute right-[15px] top-[15px] z-[1] rounded-[999px] border border-white/45 bg-[rgba(23,74,74,0.72)] px-2.5 py-1.5 text-[10px] font-extrabold tracking-[0.4px] text-white backdrop-blur-[8px]">03 <span class="font-medium text-white/[0.72]">/ 04</span></span><div class="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgba(18,38,31,0.82))] px-5 pb-5 pt-[55px] text-white"><span class="text-[11px] font-bold uppercase tracking-[0.6px] text-lime mobile:text-[9px]">Jaga bumi</span><h3 class="mt-[3px] text-[16px] font-bold leading-[1.4]">Lingkungan bersih untuk masa depan</h3></div></article>
                     <article class="gallery-card group relative h-[260px] min-w-0 snap-start overflow-hidden rounded-[17px] bg-soft shadow-[0_12px_28px_rgba(38,50,56,0.12)] transition-[box-shadow,transform] duration-[180ms] hover:-translate-y-1 hover:shadow-[0_18px_34px_rgba(38,50,56,0.18)] mobile:h-[195px] mobile:rounded-[13px]"><img class="h-full w-full object-cover transition-transform duration-[250ms] group-hover:scale-[1.04]" src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="Anak-anak ikut merawat lingkungan dan masa depan" loading="lazy"><span class="absolute right-[15px] top-[15px] z-[1] rounded-[999px] border border-white/45 bg-[rgba(23,74,74,0.72)] px-2.5 py-1.5 text-[10px] font-extrabold tracking-[0.4px] text-white backdrop-blur-[8px]">04 <span class="font-medium text-white/[0.72]">/ 04</span></span><div class="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgba(18,38,31,0.82))] px-5 pb-5 pt-[55px] text-white"><span class="text-[11px] font-bold uppercase tracking-[0.6px] text-lime mobile:text-[9px]">Generasi hijau</span><h3 class="mt-[3px] text-[16px] font-bold leading-[1.4]">Menjaga bumi untuk generasi berikutnya</h3></div></article>
                 </div>
+            </section>
+
+            <!-- Berita lingkungan terbaru dari tabel news (Supabase). Disembunyikan bila belum ada berita. -->
+            <section class="page-section [--section-bg:#FFFFFF]" aria-labelledby="news-title" data-news-section hidden>
+                <div class="mx-auto mb-[22px] flex max-w-[1200px] flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="mb-2 text-[12px] font-extrabold uppercase leading-[1.5] tracking-[1.6px] text-teal mobile:text-[10px]">Kabar lingkungan</p>
+                        <h2 class="text-[clamp(25px,3vw,36px)] font-extrabold leading-[1.25] tracking-[-0.8px] text-ink mobile:text-[25px]" id="news-title">Berita terbaru</h2>
+                    </div>
+                    <a class="inline-flex min-h-[44px] items-center rounded-[10px] border border-line bg-white px-4 text-[14px] font-bold text-ink hover:bg-soft" href="../News/index.html">Lihat semua berita</a>
+                </div>
+                <div class="grid grid-cols-3 gap-5 tablet:grid-cols-2 mobile:grid-cols-1" data-news-grid></div>
             </section>
 
             <section class="page-section [--section-bg:#E8F0E2]" aria-labelledby="testimonials-title" data-reveal>

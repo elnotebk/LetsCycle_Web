@@ -15,6 +15,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     <script type="module" src="../Dashboard/src/component/NavbarComponent.js"></script>
     <script type="module" src="src/page/LokasiPage.js"></script>
+    <script type="module" src="src/page/WastePrices.js"></script>
 </head>
 
 <body class="min-h-screen [--text-muted:#6B7470]" data-location-page>
@@ -64,6 +65,12 @@
                 </h2>
                 <div class="relative min-h-0 flex-1 overflow-hidden rounded-[11px] bg-soft" data-location-map></div>
             </article>
+        </section>
+        <!-- Setor sampah: harga per kg dari tabel waste_categories (dikelola admin). -->
+        <section class="mx-auto mt-8 w-page mobile:w-page-sm" aria-labelledby="waste-title" data-waste-section hidden>
+            <h2 class="mb-1 text-[22px] font-extrabold tracking-[-0.4px] text-ink" id="waste-title">Harga sampah per kg</h2>
+            <p class="mb-4 text-[14px] text-muted">Pilah dan bersihkan sampahmu, lalu setor ke lokasi di atas. Harga dapat berubah sewaktu-waktu.</p>
+            <div class="grid grid-cols-3 gap-4 md-down:grid-cols-2 phone:grid-cols-1" data-waste-prices></div>
         </section>
     </main>
 

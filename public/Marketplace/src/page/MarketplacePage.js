@@ -1,4 +1,5 @@
 import { AuthService } from "../../../Dashboard/src/services/AuthService.js";
+import { ConfirmDialog } from "../../../shared/components/ConfirmDialog.js";
 import { ProductCardComponent } from "../component/ProductCardComponent.js";
 import { ProductPanelComponent } from "../component/ProductPanelComponent.js";
 import { ToastComponent } from "../component/ToastComponent.js";
@@ -21,13 +22,20 @@ export class MarketplacePage {
   #cart = new Cart();
   #wishlist = new Wishlist();
   #toast = new ToastComponent();
-  #cartPanel;
   #wishlistPanel;
   #cards = [];
   /** Semua produk yang pernah dimuat, agar isi keranjang tetap bernama walau sedang difilter. */
   #knownProducts = new Map();
   #signedIn = false;
-  #filter = { category: "all", search: "" };
+  /** Id pengguna yang masuk: tombol Edit/Hapus hanya untuk produk miliknya. */
+  #userId = null;
+  #userPromise = Promise.resolve(null);
+  /** Filter katalog; "seller" diisi dari ?toko=<id> (tombol Kunjungi Toko). */
+  #filter = {
+    category: "all",
+    search: (new URLSearchParams(window.location.search).get("q") ?? "").trim().slice(0, 60),
+    seller: new URLSearchParams(window.location.search).get("toko") ?? "",
+  };
   #requestNumber = 0;
   #searchTimer = null;
 
@@ -42,12 +50,17 @@ export class MarketplacePage {
 
   /** Memuat katalog, lalu keranjang & favorit akun yang sedang masuk. */
   async init() {
+    this.#userPromise = this.#authService.getUser().catch((error) => {
+      this.#toast.show(error.message, "error");
+      return null;
+    });
     await Promise.all([this.#loadProducts(), this.#loadSavedProducts()]);
+    this.#showShopFilter();
   }
 
   async #loadSavedProducts() {
     try {
-      const user = await this.#authService.getUser();
+      const user = await this.#userPromise;
       this.#signedIn = user !== null;
       if (!this.#signedIn) return;
       this.#service.useAccount(user.id);
@@ -66,8 +79,9 @@ export class MarketplacePage {
     const requestNumber = ++this.#requestNumber;
     this.#showState("loading");
     try {
-      const products = await this.#service.fetchProducts(this.#filter);
+      const [products, user] = await Promise.all([this.#service.fetchProducts(this.#filter), this.#userPromise]);
       if (requestNumber !== this.#requestNumber) return;
+      this.#userId = user?.id ?? null;
       this.#renderProducts(products);
     } catch (error) {
       if (requestNumber !== this.#requestNumber) return;
@@ -82,6 +96,10 @@ export class MarketplacePage {
     this.#cards = products.map((product) => new ProductCardComponent(template, product, {
       onAdd: (card) => this.#addToCart(card),
       onToggleWishlist: (card) => this.#toggleWishlist(card.product, card),
+      ...(product.isOwnedBy(this.#userId) ? {
+        editUrl: new URL(`../../../Seller/edit-produk.html?id=${product.id}`, import.meta.url).href,
+        onDelete: (card, button) => this.#deleteProduct(card.product, button),
+      } : {}),
     }));
     document.querySelector("[data-product-grid]").replaceChildren(...this.#cards.map((card) => card.element));
 
@@ -104,17 +122,6 @@ export class MarketplacePage {
   }
 
   #initPanels() {
-    this.#cartPanel = new ProductPanelComponent(document.querySelector('[data-product-panel="cart"]'), {
-      title: "Keranjang",
-      getEmptyText: () => (this.#signedIn ? "Keranjang masih kosong." : SIGN_IN_MESSAGE),
-      getRows: () => this.#cart.items.flatMap(({ productId, quantity }) => {
-        const product = this.#knownProducts.get(productId);
-        return product ? [{
-          label: `${product.name} × ${quantity}`,
-          onRemove: () => this.#removeFromCart(productId),
-        }] : [];
-      }),
-    });
     this.#wishlistPanel = new ProductPanelComponent(document.querySelector('[data-product-panel="wishlist"]'), {
       title: "Favorit",
       getEmptyText: () => (this.#signedIn ? "Belum ada produk favorit." : SIGN_IN_MESSAGE),
@@ -140,6 +147,7 @@ export class MarketplacePage {
   #initSearch() {
     const searchInput = document.getElementById("marketplace-search-input");
     if (!searchInput) return;
+    searchInput.value = this.#filter.search; // dari ?q= (kolom cari di navbar)
 
     searchInput.addEventListener("input", (event) => {
       window.clearTimeout(this.#searchTimer);
@@ -150,6 +158,34 @@ export class MarketplacePage {
         this.#loadProducts(); // GET /rest/v1/products?name=ilike.*<kata>*
       }, SEARCH_DELAY_MILLISECONDS);
     });
+  }
+
+  /** Hapus produk milik sendiri: modal konfirmasi -> DELETE -> hapus foto -> muat ulang tanpa reload halaman. */
+  async #deleteProduct(product, button) {
+    const confirmed = await ConfirmDialog.open({
+      title: "Hapus produk?",
+      message: `"${product.name}" dan semua fotonya akan dihapus permanen dari LetCycle.`,
+      confirmLabel: "Ya, hapus",
+    });
+    if (!confirmed) return;
+    button.disabled = true;
+    try {
+      await this.#service.deleteProduct(product);
+      this.#toast.show(`"${product.name}" berhasil dihapus.`);
+      await this.#loadProducts();
+    } catch (error) {
+      this.#toast.show(error.message, "error");
+      button.disabled = false;
+    }
+  }
+
+  /** Menampilkan nama toko saat katalog difilter per toko. */
+  #showShopFilter() {
+    const notice = document.querySelector("[data-shop-filter]");
+    if (!notice || !this.#filter.seller) return;
+    const shop = [...this.#knownProducts.values()].find((product) => product.sellerId === this.#filter.seller);
+    notice.querySelector("[data-shop-filter-text]").textContent = shop ? `Produk dari ${shop.sellerLabel}${shop.shopCity ? ` · ${shop.shopCity}` : ""}` : "Produk dari toko ini";
+    notice.hidden = false;
   }
 
   #findCard(productId) {
@@ -205,7 +241,6 @@ export class MarketplacePage {
     this.#setBadge("cart-badge", this.#cart.count);
     this.#setBadge("wishlist-badge", this.#wishlist.count);
     this.#cards.forEach((card) => card.setWishlisted(this.#wishlist.has(card.product.id)));
-    this.#cartPanel.refresh();
     this.#wishlistPanel.refresh();
   }
 

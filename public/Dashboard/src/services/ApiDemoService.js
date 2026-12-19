@@ -3,7 +3,7 @@ import { AuthService } from "./AuthService.js";
 
 /** JWT yang bentuknya benar (header.payload.signature) tetapi tanda tangannya palsu. */
 const FAKE_JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwYWxzdSIsInJvbGUiOiJhdXRoZW50aWNhdGVkIn0.dGFuZGEtdGFuZ2FuLXBhbHN1";
-const PRODUCT_COLUMNS = "id,name,category,price,seller_id,created_at";
+const PRODUCT_COLUMNS = "id,name,category_id,price,stock,status,seller_id,created_at";
 /** Header yang memang boleh dibaca JavaScript (CORS-safelisted atau ada di Access-Control-Expose-Headers). */
 const READABLE_HEADERS = ["content-type", "content-range", "location", "access-control-allow-origin"];
 
@@ -28,6 +28,7 @@ export class ApiDemoService {
     #api;
     #authService;
     #lastTestProductId = null;
+    #categoryId = null;
 
     constructor(api = new ApiClient(), authService = new AuthService()) {
         this.#api = api;
@@ -67,8 +68,8 @@ export class ApiDemoService {
 
     /** POST tanpa header Authorization: Supabase memperlakukan kita sebagai tamu (role anon). */
     postWithoutToken() {
-        return this.#run("POST produk TANPA token", () => this.#api.request("POST", "products", {
-            body: ApiDemoService.#demoProduct(),
+        return this.#run("POST produk TANPA token", async () => this.#api.request("POST", "products", {
+            body: await this.#demoProduct(),
             headers: { Prefer: "return=representation" },
             token: null,
         }), (status) => (status === 401 || status === 403
@@ -85,14 +86,22 @@ export class ApiDemoService {
                 message: "Belum masuk, jadi belum ada token. Masuk dulu lewat halaman Masuk, lalu coba lagi.",
             });
         }
-        const result = await this.#run("POST produk DENGAN token", () => this.#api.request("POST", "products", {
-            body: ApiDemoService.#demoProduct(),
+        const result = await this.#run("POST produk DENGAN token", async () => this.#api.request("POST", "products", {
+            body: await this.#demoProduct(),
             query: { select: PRODUCT_COLUMNS },
             headers: { Prefer: "return=representation" },
-        }), (status) => (status === 201
-            ? "201 Created. Header Authorization: Bearer <access_token> membuat Supabase mengenali kita (auth.uid()), "
-              + "seller_id terisi otomatis, dan policy INSERT mengizinkan karena seller_id = auth.uid()."
-            : ""));
+        }), (status) => {
+            if (status === 201) {
+                return "201 Created. Header Authorization: Bearer <access_token> membuat Supabase mengenali kita (auth.uid()), "
+                    + "seller_id terisi otomatis, dan policy INSERT mengizinkan karena seller_id = auth.uid() dan toko aktif. "
+                    + "Produk uji disimpan sebagai draft sehingga tidak tampil di Marketplace.";
+            }
+            if (status === 403) {
+                return "403: token sah, tetapi policy INSERT hanya mengizinkan penjual dengan toko aktif. "
+                    + "Buka toko dulu lewat menu Toko Saya, lalu coba lagi.";
+            }
+            return "";
+        });
         const created = Array.isArray(result.body) ? result.body[0] : null;
         if (result.status === 201 && Number.isInteger(created?.id)) this.#lastTestProductId = created.id;
         return result;
@@ -100,8 +109,8 @@ export class ApiDemoService {
 
     /** POST dengan token rusak: server menolak sebelum menyentuh database. */
     postWithFakeToken() {
-        return this.#run("POST dengan token PALSU", () => this.#api.request("POST", "products", {
-            body: ApiDemoService.#demoProduct(),
+        return this.#run("POST dengan token PALSU", async () => this.#api.request("POST", "products", {
+            body: await this.#demoProduct(),
             headers: { Prefer: "return=representation" },
             token: FAKE_JWT,
         }), (status) => (status === 401
@@ -125,6 +134,25 @@ export class ApiDemoService {
             query: { id: `eq.${id}`, select: PRODUCT_COLUMNS },
             headers: { Prefer: "return=representation" },
         }));
+    }
+
+    /**
+     * Pengguna biasa memanggil fungsi khusus admin (POST /rest/v1/rpc/admin_list_users).
+     * Padanan Laravel: route di balik middleware role:admin -> 403 Forbidden.
+     */
+    adminDataAsUser() {
+        return this.#run("Akses data admin (user biasa)", () => this.#api.request("POST", "rpc/admin_list_users", {
+            body: { p_search: "" },
+        }), (status, body) => {
+            if (status === 401 || status === 403) {
+                return `${status}: fungsi admin_list_users memeriksa is_admin() dari app_metadata.role di JWT. `
+                    + "Role user (atau tamu) ditolak, jadi daftar email pengguna tidak bocor.";
+            }
+            if (status === 200 && Array.isArray(body)) {
+                return "200: akun ini ber-role admin (app_metadata.role = admin), jadi daftar pengguna boleh dibaca.";
+            }
+            return "";
+        });
     }
 
     /** Membersihkan produk uji terakhir yang dibuat tombol "POST dengan token". */
@@ -246,8 +274,20 @@ export class ApiDemoService {
         return Object.fromEntries(READABLE_HEADERS.map((name) => [name, headers.get(name)]));
     }
 
-    static #demoProduct() {
+    /** Badan POST contoh; category_id diambil dari kategori "hiasan" (seed.sql). */
+    async #demoProduct() {
+        this.#categoryId ??= await this.#api
+            .get("product_categories", { query: { select: "id", slug: "eq.hiasan" } })
+            .then((rows) => rows?.[0]?.id ?? 1)
+            .catch(() => 1);
         const time = new Date().toLocaleTimeString("id-ID");
-        return { name: `Produk Uji API ${time}`, description: "Dibuat dari api-test.html untuk demo POST.", category: "hiasan", price: 1000 };
+        return {
+            name: `Produk Uji API ${time}`,
+            description: "Dibuat dari api-test.html untuk demo POST.",
+            category_id: this.#categoryId,
+            price: 1000,
+            stock: 1,
+            status: "draft", // draft: tidak tampil di Marketplace
+        };
     }
 }
