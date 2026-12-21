@@ -35,7 +35,7 @@ module.exports = {
             },
             fontFamily: {
                 sans: ["Inter", "sans-serif"],
-                serif: ["Playfair Display", "Georgia", "serif"],
+                serif: ["Instrument Serif", "Georgia", "serif"],
                 quote: ["Georgia", "serif"],
             },
             width: {

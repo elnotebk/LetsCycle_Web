@@ -4,60 +4,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#3A7D44">
+    <meta name="theme-color" content="#174A4A">
     <meta name="description" content="Masuk ke akun LetCycle dan lanjutkan langkah baikmu untuk bumi.">
     <title>Masuk | LetCycle</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../../assets/css/app.css">
     <script type="module" src="LoginPage.js"></script>
-    <script type="module" src="../component/NavbarComponent.js"></script>
 </head>
 
-<body class="min-h-screen bg-[radial-gradient(ellipse_at_9%_43%,rgba(167,201,87,0.12),transparent_27%),radial-gradient(ellipse_at_90%_78%,rgba(58,125,68,0.1),transparent_28%)] bg-paper">
-    <header class="site-header sticky top-0 z-20 w-full bg-[linear-gradient(105deg,#1F5C2E,#3A7D44)] text-white shadow-[0_8px_20px_rgba(23,74,41,0.15)]">
-        <div class="relative mx-auto grid min-h-[72px] w-[min(100%,1200px)] grid-cols-[1fr_auto] items-center px-7 mobile:min-h-[60px] mobile:w-full mobile:gap-2.5 mobile:px-[13px] tiny:gap-1.5 tiny:px-3.5">
-            <a class="brand inline-flex w-fit items-center gap-2 text-[23px] font-extrabold tracking-[-0.8px] text-white mobile:gap-1.5 mobile:text-[17px] mobile:tracking-[-0.5px] tiny:text-[15px]" href="../../index.html" aria-label="LetCycle, halaman utama">
-                <span>Let<span>Cycle</span></span>
+<body class="min-h-screen bg-paper text-ink">
+    <main class="mx-auto grid min-h-screen max-w-[1400px] grid-cols-2 gap-6 p-6 tablet:grid-cols-1 mobile:gap-4 mobile:p-3">
+        <!-- Panel kiri: suasana LetCycle (dekoratif) -->
+        <aside class="relative isolate flex flex-col items-center justify-center gap-7 overflow-hidden rounded-[28px] bg-[linear-gradient(150deg,#174A4A,#2F6A38_55%,#3A7D44)] px-10 py-12 text-white tablet:order-2 tablet:py-10 mobile:rounded-[22px] mobile:px-5" aria-label="Tentang LetCycle">
+            <span class="pointer-events-none absolute -right-28 -top-28 -z-10 h-80 w-80 rounded-full border border-white/15" aria-hidden="true"></span>
+            <span class="pointer-events-none absolute -bottom-32 -left-24 -z-10 h-96 w-96 rounded-full border border-white/10" aria-hidden="true"></span>
+            <a class="inline-flex items-center gap-2 text-[26px] font-extrabold tracking-[-0.5px]" href="../../index.html" aria-label="LetCycle, kembali ke beranda">
+                <svg class="h-6 w-6 text-lime" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+                <span>Let<span class="text-lime">Cycle</span></span>
             </a>
-            <nav class="main-nav hidden items-center gap-[38px] mobile:justify-self-center mobile:gap-[clamp(8px,2.8vw,17px)] tiny:gap-[7px]" aria-label="Navigasi utama">
-                <a class="nav-link relative py-6 text-[15px] font-semibold text-white transition-colors duration-[160ms] aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-[15px] aria-[current=page]:after:h-px aria-[current=page]:after:rounded-[2px] aria-[current=page]:after:bg-white aria-[current=page]:after:content-[''] mobile:py-[19px] mobile:text-[clamp(9px,2.6vw,12px)] mobile:aria-[current=page]:after:bottom-3" href="../../index.html">Home</a>
-                <a class="nav-link relative py-6 text-[15px] font-semibold text-white transition-colors duration-[160ms] aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-[15px] aria-[current=page]:after:h-px aria-[current=page]:after:rounded-[2px] aria-[current=page]:after:bg-white aria-[current=page]:after:content-[''] mobile:py-[19px] mobile:text-[clamp(9px,2.6vw,12px)] mobile:aria-[current=page]:after:bottom-3" href="../../../Lokasi/index.html">Lokasi Penukaran</a>
-                <a class="nav-link relative py-6 text-[15px] font-semibold text-white transition-colors duration-[160ms] aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-[15px] aria-[current=page]:after:h-px aria-[current=page]:after:rounded-[2px] aria-[current=page]:after:bg-white aria-[current=page]:after:content-[''] mobile:py-[19px] mobile:text-[clamp(9px,2.6vw,12px)] mobile:aria-[current=page]:after:bottom-3" href="../../../Marketplace/index.html">Marketplace</a>
-            </nav>
-            <div class="relative flex items-center justify-self-end gap-6 text-[14px] font-bold data-[signed-in]:gap-3 mobile:gap-2 mobile:text-[10px] mobile:data-[signed-in]:gap-0 tiny:gap-1.5 tiny:text-[9px] tiny:data-[signed-in]:gap-1.5" data-navbar-auth></div>
-        </div>
-    </header>
-
-    <main class="auth-main relative isolate grid min-h-[calc(100vh-72px)] place-items-center overflow-hidden px-6 pb-16 pt-12 mobile:min-h-[calc(100vh-60px)] mobile:px-[18px] mobile:pb-11 mobile:pt-[30px]">
-        <section class="w-[min(100%,510px)] rounded-[22px] border border-[rgba(213,226,204,0.85)] bg-white px-[46px] pb-[38px] pt-[42px] shadow-[0_22px_60px_rgba(38,50,56,0.11)] mobile:rounded-[18px] mobile:px-[23px] mobile:pb-[27px] mobile:pt-8" aria-labelledby="login-title">
-            <div class="mb-[26px] text-center mobile:mb-[21px]">
-                <p class="mb-[9px] text-[12px] font-extrabold uppercase leading-[1.5] tracking-[1.6px] text-teal mobile:text-[10px]">Selamat datang kembali</p>
-                <h1 class="text-[clamp(28px,5vw,36px)] font-extrabold leading-[1.2] tracking-[-1px] text-ink" id="login-title">Masuk ke LetCycle</h1>
-                <p class="mt-[9px] text-[14px] text-muted mobile:text-[12px]">Lanjutkan kebiasaan baikmu untuk bumi yang lebih bersih.</p>
+            <div class="grid w-full max-w-[500px] grid-cols-[1.4fr_1fr] gap-3 mobile:hidden">
+                <picture class="row-span-2 overflow-hidden rounded-[20px] border-2 border-white/80">
+                    <source srcset="../../assets/dashboard-hero.webp" type="image/webp">
+                    <img class="h-full min-h-[260px] w-full object-cover" src="../../assets/dashboard-gif.gif" alt="">
+                </picture>
+                <img class="h-[130px] w-full rounded-[18px] border border-white/40 object-cover" src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="">
+                <div class="grid content-center gap-1 rounded-[18px] border border-white/25 bg-white/10 p-4">
+                    <span class="text-[12px] text-white/85">Sampah terkumpul</span>
+                    <strong class="font-serif text-[38px] font-normal leading-none">1.240 kg</strong>
+                    <span class="text-[12px] text-white/85">dari 350+ pengguna</span>
+                </div>
             </div>
-            <form class="grid gap-[17px] mobile:gap-3.5" id="login-form" novalidate>
-                <div class="grid gap-1.5">
-                    <label class="text-[13px] font-bold text-ink" for="login-email">Email</label>
-                    <input class="min-h-12 w-full rounded-[10px] border border-soft bg-[#FCFDFB] px-3.5 text-[14px] text-ink outline-none transition-[border-color,box-shadow,background] duration-[160ms] placeholder:text-[#7C8782] hover:border-[#B7CEAF] focus:border-primary focus:bg-white focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54]" id="login-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required>
-                    <span class="text-[11px] leading-[1.4] text-[#A94442] empty:hidden" id="login-email-error" data-field-error="email"></span>
+            <p class="max-w-[460px] text-center font-serif text-[clamp(26px,2.6vw,34px)] leading-[1.15]">Langkah kecil hari ini, bumi yang lebih bersih esok.</p>
+        </aside>
+
+        <!-- Form -->
+        <section class="grid place-items-center rounded-[28px] border border-[#E1E8DC] bg-white px-8 py-12 mobile:rounded-[22px] mobile:px-5 mobile:py-9" aria-labelledby="auth-title">
+            <div class="grid w-full max-w-[440px] gap-6">
+                <div class="grid gap-2">
+                    <a class="mb-2 inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-[#2F6A38] hover:underline" href="../../index.html"><span aria-hidden="true">←</span> Kembali ke beranda</a>
+                    <h1 class="font-serif text-[clamp(38px,4.4vw,54px)] font-normal leading-[1.02] text-teal" id="auth-title">Selamat datang <em class="text-primary">kembali</em></h1>
+                    <p class="text-[15px] leading-[1.6] text-[#5B6661]">Masuk untuk mencatat setoran, berbelanja, dan mengelola tokomu.</p>
                 </div>
-                <div class="grid gap-1.5">
-                    <label class="text-[13px] font-bold text-ink" for="login-password">Password</label>
-                    <div class="relative">
-                        <input class="min-h-12 w-full rounded-[10px] border border-soft bg-[#FCFDFB] px-3.5 text-[14px] text-ink outline-none transition-[border-color,box-shadow,background] duration-[160ms] placeholder:text-[#7C8782] hover:border-[#B7CEAF] focus:border-primary focus:bg-white focus:shadow-[0_0_0_3px_rgba(58,125,68,0.13)] aria-[invalid=true]:border-[#C35A54] pr-[100px]" id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Masukkan password" required>
-                        <button class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer p-[5px] text-[11px] font-bold text-teal" type="button" data-toggle-password="login-password" aria-label="Tampilkan password">Tampilkan</button>
+                <form class="grid gap-4" id="login-form" novalidate>
+                    <div class="lc-field">
+                        <label class="lc-label" for="login-email">Alamat email</label>
+                        <div class="relative">
+                            <input class="lc-input min-h-[50px]" id="login-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required>
+                        </div>
+                        <span class="lc-field-error" id="login-email-error" data-field-error="email"></span>
                     </div>
-                    <span class="text-[11px] leading-[1.4] text-[#A94442] empty:hidden" id="login-password-error" data-field-error="password"></span>
-                </div>
-                <p class="text-center text-[12px] empty:hidden data-[state=error]:rounded-[9px] data-[state=success]:rounded-[9px] data-[state=error]:bg-[#FBEDEC] data-[state=success]:bg-soft data-[state=error]:px-3 data-[state=success]:px-3 data-[state=error]:py-2.5 data-[state=success]:py-2.5 data-[state=error]:text-[#8F342F] data-[state=success]:text-teal" data-form-status role="status" aria-live="polite"></p>
-                <button class="mt-0.5 min-h-[49px] cursor-pointer rounded-[10px] bg-[linear-gradient(105deg,#1F5C2E,#3A7D44)] text-[14px] font-extrabold text-white shadow-[0_8px_18px_rgba(23,74,41,0.2)] transition-[transform,box-shadow,opacity] duration-[160ms] enabled:hover:-translate-y-px enabled:hover:shadow-[0_11px_22px_rgba(23,74,41,0.25)] disabled:cursor-wait disabled:opacity-[0.72]" type="submit">Masuk</button>
-            </form>
-            <p class="mt-[22px] text-center text-[13px] text-muted">Belum punya akun? <a class="font-extrabold text-primary hover:text-teal hover:underline" href="register.html">Daftar</a></p>
-            <p class="mt-5 flex items-center justify-center gap-[7px] text-[10px] text-muted">
-                Akun dikelola Supabase Auth: password tidak pernah disimpan di browser.
-            </p>
+                    <div class="lc-field">
+                        <label class="lc-label" for="login-password">Kata sandi</label>
+                        <div class="relative">
+                            <input class="lc-input min-h-[50px] pr-[112px]" id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Masukkan kata sandi" required>
+                            <button class="absolute right-2 top-1/2 inline-flex min-h-[40px] -translate-y-1/2 cursor-pointer items-center rounded-full px-3 text-[12px] font-bold text-teal hover:bg-[#E8F0E2]" type="button" data-toggle-password="login-password" aria-label="Tampilkan password">Tampilkan</button>
+                        </div>
+                        <span class="lc-field-error" id="login-password-error" data-field-error="password"></span>
+                    </div>
+                    <p class="text-center text-[13px] empty:hidden data-[state=error]:rounded-[12px] data-[state=success]:rounded-[12px] data-[state=error]:bg-[#FDF1EF] data-[state=success]:bg-[#E8F0E2] data-[state=error]:px-4 data-[state=success]:px-4 data-[state=error]:py-3 data-[state=success]:py-3 data-[state=error]:font-semibold data-[state=success]:font-semibold data-[state=error]:text-[#C0392B] data-[state=success]:text-[#2F6A38]" data-form-status role="status" aria-live="polite"></p>
+                    <button class="lc-btn-primary min-h-[52px] w-full text-[15px] disabled:cursor-wait" type="submit">Masuk</button>
+                </form>
+                <p class="text-center text-[14px] text-[#5B6661]">Belum punya akun? <a class="font-bold text-[#2F6A38] underline hover:text-teal" href="register.html">Daftar sekarang</a></p>
+                <p class="text-center text-[12px] text-[#5B6661]">Akun dikelola Supabase Auth: password tidak pernah disimpan di browser.</p>
+            </div>
         </section>
     </main>
 </body>

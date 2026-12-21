@@ -24,7 +24,7 @@ class CategoriesPage {
             const add = button("Tambah", "primary", { size: "sm", icon: "plus" });
             add.addEventListener("click", onAdd);
             head.append(el("h2", "lc-section-title", title), add);
-            const box = el("section", "grid gap-3");
+            const box = el("section", "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3");
             box.append(head, container);
             return box;
         };

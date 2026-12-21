@@ -35,23 +35,21 @@ export function openAddressForm(service, address = null) {
     });
 }
 
-/** Alamat Saya (tabel addresses, hanya pemilik menurut RLS). */
+/** Alamat Saya (tabel addresses, hanya pemilik menurut RLS). Form tambah/ubah tampil langsung di halaman. */
 class AddressPage {
     #kit = new PageKit();
     #addresses = new AddressService();
     #list = el("div", "grid gap-4");
+    #form = null;
+    #editing = null;
 
     async init() {
-        if (!(await this.#kit.start({ access: "auth", mode: "buyer", active: "addresses" }))) return;
+        if (!(await this.#kit.start({ access: "auth", section: "account", active: "addresses" }))) return;
         const add = button("Tambah Alamat", "primary", { icon: "plus" });
-        add.addEventListener("click", async () => {
-            if (await openAddressForm(this.#addresses)) {
-                toast.show("Alamat tersimpan.");
-                await this.#load();
-            }
-        });
+        add.addEventListener("click", () => this.#edit(null));
         this.#kit.actions.append(add);
-        this.#kit.body.append(this.#list);
+        this.#form = this.#buildForm();
+        this.#kit.body.append(this.#list, this.#form);
         await this.#load();
     }
 
@@ -69,25 +67,19 @@ class AddressPage {
     }
 
     #card(address) {
-        const card = el("article", "lc-card flex flex-wrap items-start justify-between gap-4 p-5");
-        const info = el("div", "grid min-w-0 gap-1 text-[14px]");
-        const title = el("p", "flex flex-wrap items-center gap-2 font-bold text-ink");
-        title.append(icon("pin", "h-4 w-4 text-[#2F6A38]"), document.createTextNode(`${address.recipient} · ${address.phone}`));
-        if (address.is_default) title.append(el("span", "rounded-[999px] bg-soft px-2 py-0.5 text-[11px] font-bold text-[#2F6A38]", "Utama"));
-        title.append(el("span", "rounded-[999px] border border-[#E1E8DC] px-2 py-0.5 text-[11px] font-semibold text-[#5B6661]", address.label));
-        info.append(title, el("p", "text-[#5B6661] [overflow-wrap:anywhere]", `${address.full_address}, ${address.city}`));
+        const card = el("article", `lc-card flex flex-wrap items-start gap-4 p-5 ${address.is_default ? "border-primary" : ""}`);
+        const badge = el("span", "lc-stat-icon bg-[#E8F0E2] text-[#2F6A38]");
+        badge.append(icon("pin", "h-[18px] w-[18px]"));
+        const info = el("div", "grid min-w-0 flex-1 gap-1 text-[14px]");
+        const title = el("p", "flex flex-wrap items-center gap-2 text-[16px] font-bold text-ink");
+        title.append(document.createTextNode(address.label));
+        if (address.is_default) title.append(el("span", "lc-chip bg-[#E8F0E2] text-[#2F6A38]", "Utama"));
+        info.append(title, el("p", "text-ink", `${address.recipient} · ${address.phone}`),
+            el("p", "text-[13px] text-[#5B6661] [overflow-wrap:anywhere]", `${address.full_address}, ${address.city}`));
 
         const actions = el("div", "flex flex-wrap gap-2");
-        const edit = button("Ubah", "secondary", { size: "sm", icon: "pen" });
-        edit.addEventListener("click", async () => {
-            if (await openAddressForm(this.#addresses, address)) {
-                toast.show("Alamat diperbarui.");
-                await this.#load();
-            }
-        });
-        actions.append(edit);
         if (!address.is_default) {
-            const primary = button("Jadikan Utama", "secondary", { size: "sm" });
+            const primary = el("button", "inline-flex min-h-[40px] cursor-pointer items-center rounded-full bg-[#E8F0E2] px-4 text-[13px] font-bold text-[#2F6A38] hover:bg-[#DCE9D4]", "Jadikan Utama", { type: "button" });
             primary.addEventListener("click", async () => {
                 try {
                     await this.#addresses.setDefault(address.id);
@@ -98,6 +90,8 @@ class AddressPage {
             });
             actions.append(primary);
         }
+        const edit = button("Ubah", "secondary", { size: "sm", icon: "pen" });
+        edit.addEventListener("click", () => this.#edit(address));
         const remove = button("Hapus", "danger", { size: "sm", icon: "trash" });
         remove.addEventListener("click", async () => {
             if (!(await ConfirmDialog.open({ title: "Hapus alamat?", message: `${address.label}: ${address.full_address}` }))) return;
@@ -109,9 +103,88 @@ class AddressPage {
                 await this.#kit.fail(error);
             }
         });
-        actions.append(remove);
-        card.append(info, actions);
+        actions.append(edit, remove);
+        card.append(badge, info, actions);
         return card;
+    }
+
+    /** Kartu form "Tambah alamat" (desain) — validasi sama dengan dialog di Checkout. */
+    #buildForm() {
+        const form = el("form", "lc-card lc-card-body grid grid-cols-2 gap-4 sm-down:grid-cols-1", "", { novalidate: true, "aria-labelledby": "address-form-title" });
+        form.append(el("h2", "lc-section-title col-span-full", "Tambah alamat", { id: "address-form-title" }));
+        const field = (name, label, { type = "text", placeholder = "", maxlength = null, full = false } = {}) => {
+            const wrapper = el("div", `lc-field${full ? " col-span-full" : ""}`);
+            wrapper.append(el("label", "lc-label", label, { for: `address-${name}` }));
+            const input = type === "textarea"
+                ? el("textarea", "lc-input", "", { id: `address-${name}`, name, placeholder, maxlength })
+                : el("input", "lc-input", "", { id: `address-${name}`, name, type, placeholder, maxlength });
+            wrapper.append(input, el("span", "lc-field-error", "", { "data-field-error": name }));
+            return wrapper;
+        };
+        const check = el("label", "col-span-full flex min-h-[44px] w-fit cursor-pointer items-center gap-3 text-[14px] font-semibold text-ink", "", { for: "address-is_default" });
+        check.append(el("input", "h-5 w-5 accent-[#3A7D44]", "", { id: "address-is_default", name: "is_default", type: "checkbox" }), document.createTextNode("Jadikan alamat utama"));
+        const status = el("p", "col-span-full rounded-[12px] bg-[#FDF1EF] px-4 py-3 text-[13px] font-semibold text-[#C0392B] empty:hidden", "", { role: "alert" });
+        const footer = el("div", "col-span-full flex justify-end gap-2.5");
+        const cancel = el("button", "lc-btn-secondary", "Batal", { type: "button" });
+        const save = el("button", "lc-btn-primary", "Simpan", { type: "submit" });
+        footer.append(cancel, save);
+        form.append(
+            field("label", "Label", { placeholder: "Rumah / Kantor", maxlength: 30 }),
+            field("recipient", "Nama penerima", { maxlength: 100 }),
+            field("phone", "Nomor HP", { type: "tel", maxlength: 20, placeholder: "0812-3456-7890" }),
+            field("city", "Kota", { maxlength: 60 }),
+            field("full_address", "Alamat lengkap", { type: "textarea", maxlength: 300, placeholder: "Jalan, nomor rumah, RT/RW, kelurahan, kecamatan", full: true }),
+            check, status, footer,
+        );
+        cancel.addEventListener("click", () => this.#edit(null, false));
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            status.textContent = "";
+            const data = new FormData(form);
+            const values = Object.fromEntries(["label", "recipient", "phone", "full_address", "city"].map((key) => [key, String(data.get(key) ?? "").trim()]));
+            values.is_default = form.elements.is_default.checked;
+            const showErrors = (errors) => form.querySelectorAll("[data-field-error]").forEach((node) => {
+                node.textContent = errors[node.dataset.fieldError] ?? "";
+                form.elements[node.dataset.fieldError]?.setAttribute("aria-invalid", String(Boolean(errors[node.dataset.fieldError])));
+            });
+            try {
+                validateAddress(values);
+                showErrors({});
+            } catch (error) {
+                showErrors(error.fieldErrors ?? {});
+                return;
+            }
+            save.disabled = true;
+            try {
+                await this.#addresses.save({ ...values, label: values.label || "Rumah" }, this.#editing?.id ?? null);
+                toast.show(this.#editing ? "Alamat diperbarui." : "Alamat tersimpan.");
+                this.#edit(null, false);
+                await this.#load();
+            } catch (error) {
+                if (await this.#kit.guard.handleApiError(error)) return;
+                status.textContent = error.message;
+            } finally {
+                save.disabled = false;
+            }
+        });
+        return form;
+    }
+
+    /** Mengisi form untuk ubah (address) atau mengosongkannya untuk tambah (null). */
+    #edit(address, focus = true) {
+        this.#editing = address;
+        const form = this.#form;
+        form.reset();
+        form.querySelectorAll("[data-field-error]").forEach((node) => { node.textContent = ""; });
+        form.querySelector("#address-form-title").textContent = address ? "Ubah alamat" : "Tambah alamat";
+        if (address) {
+            for (const key of ["label", "recipient", "phone", "full_address", "city"]) form.elements[key].value = address[key] ?? "";
+            form.elements.is_default.checked = Boolean(address.is_default);
+        }
+        if (focus) {
+            form.scrollIntoView({ behavior: "smooth", block: "center" });
+            form.elements.label.focus({ preventScroll: true });
+        }
     }
 }
 

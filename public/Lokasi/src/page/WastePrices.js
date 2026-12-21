@@ -17,18 +17,18 @@ export class WastePrices {
         if (!rows.length) return;
         grid.replaceChildren(...rows.map((row) => {
             const card = document.createElement("article");
-            card.className = "grid gap-1 rounded-[14px] border border-line bg-white p-[18px] shadow-[0_5px_16px_rgba(38,50,56,0.045)]";
+            card.className = "lc-card grid content-start gap-1 p-5";
             const name = document.createElement("h3");
             name.className = "text-[15px] font-bold text-ink";
             name.textContent = row.name;
             const description = document.createElement("p");
-            description.className = "text-[12px] leading-[1.5] text-muted";
+            description.className = "text-[13px] leading-[1.5] text-[#5B6661]";
             description.textContent = row.description;
             const price = document.createElement("p");
-            price.className = "mt-1 text-[18px] font-extrabold text-teal";
+            price.className = "mt-3 font-serif text-[32px] leading-none text-primary";
             price.textContent = `Rp ${PRICE.format(row.price_per_kg)}`;
             const unit = document.createElement("span");
-            unit.className = "text-[12px] font-medium text-muted";
+            unit.className = "font-sans text-[12px] text-[#5B6661]";
             unit.textContent = " /kg";
             price.append(unit);
             card.append(name, description, price);

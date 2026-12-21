@@ -70,8 +70,8 @@ class CheckoutPage {
         } else {
             const group = el("div", "grid gap-2.5", "", { role: "radiogroup", "aria-label": "Pilih alamat" });
             for (const address of addresses) {
-                const option = el("label", "flex cursor-pointer items-start gap-3 rounded-[10px] border border-[#E1E8DC] p-3.5 has-[:checked]:border-primary has-[:checked]:bg-[#F4F9F0]");
-                const radio = el("input", "mt-1 h-4 w-4 accent-[#3A7D44]", "", { type: "radio", name: "address", value: address.id });
+                const option = el("label", "flex cursor-pointer items-start gap-3 rounded-[16px] border border-[#E1E8DC] p-4 has-[:checked]:border-primary has-[:checked]:bg-[#E8F0E2]");
+                const radio = el("input", "mt-1 h-5 w-5 accent-[#3A7D44]", "", { type: "radio", name: "address", value: address.id });
                 radio.checked = address.id === this.#selected;
                 radio.addEventListener("change", () => { this.#selected = address.id; });
                 const text = el("span", "grid gap-0.5 text-[14px]");
@@ -116,8 +116,8 @@ class CheckoutPage {
             row.append(el("span", "", label), el("span", "", value));
             box.append(row);
         }
-        const total = el("p", "flex justify-between border-t border-[#E1E8DC] pt-3 font-extrabold text-ink");
-        total.append(el("span", "", "Total"), el("span", "text-[20px] text-[#2F6A38]", rupiah(subtotal + shops * SHIPPING_PER_SHOP)));
+        const total = el("p", "flex items-end justify-between border-t border-[#E1E8DC] pt-4 font-bold text-ink");
+        total.append(el("span", "", "Total"), el("span", "font-serif text-[34px] font-normal leading-none text-teal", rupiah(subtotal + shops * SHIPPING_PER_SHOP)));
         const status = el("p", "rounded-[10px] bg-[#FBEDEC] px-3 py-2.5 text-[13px] font-semibold text-[#8F342F] empty:hidden", "", { role: "alert" });
         const submit = button("Buat Pesanan", "primary", { icon: "check" });
         submit.addEventListener("click", () => this.#submit(submit, status));

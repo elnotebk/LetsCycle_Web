@@ -18,15 +18,18 @@ class NewsListPage {
             body.append(PageKit.empty("Belum ada berita.", "Berita lingkungan dari admin LetCycle akan tampil di sini."));
         } else {
             const grid = el("div", "grid grid-cols-3 gap-5 lg-down:grid-cols-2 sm-down:grid-cols-1");
-            grid.append(...items.map((item) => {
-                const card = el("a", "lc-card group flex flex-col overflow-hidden hover:shadow-[0_13px_28px_rgba(38,50,56,0.11)]", "", { href: new URL(`../../detail.html?slug=${encodeURIComponent(item.slug)}`, import.meta.url).href });
-                const cover = el("div", "aspect-[16/9] w-full bg-[linear-gradient(135deg,#E8F0E2,#A7C957)]");
+            const tints = ["bg-[#E8F0E2]", "bg-[#E3EEF0]", "bg-[#EEF4DF]", "bg-[#F3E9DF]", "bg-[#ECEFEA]"];
+            grid.append(...items.map((item, index) => {
+                const featured = index === 0;
+                const card = el("a", `lc-card group flex flex-col overflow-hidden transition-shadow hover:shadow-[0_16px_36px_rgba(23,74,74,0.12)] ${featured ? "col-span-2 sm-down:col-span-1" : ""}`, "", { href: new URL(`../../detail.html?slug=${encodeURIComponent(item.slug)}`, import.meta.url).href });
+                const cover = el("div", `${featured ? "aspect-[16/7]" : "aspect-[16/10]"} w-full ${tints[index % tints.length]}`);
                 if (item.coverUrl) cover.append(el("img", "h-full w-full object-cover", "", { src: item.coverUrl, alt: "", loading: "lazy" }));
-                const text = el("div", "grid gap-2 p-5");
+                const text = el("div", "grid flex-1 content-start gap-2 p-5");
                 text.append(
-                    el("p", "text-[12px] font-semibold text-teal", formatDate(item.published_at)),
-                    el("h2", "text-[17px] font-bold leading-[1.35] text-ink group-hover:text-primary", item.title),
-                    el("p", "text-[13px] leading-[1.6] text-[#5B6661]", item.excerpt),
+                    el("p", "text-[11px] font-bold uppercase tracking-[0.14em] text-[#2F6A38]", `Berita · ${formatDate(item.published_at)}`),
+                    el("h2", featured ? "font-serif text-[clamp(28px,3vw,38px)] font-normal leading-[1.1] text-teal" : "text-[18px] font-bold leading-[1.35] text-ink group-hover:text-teal", item.title),
+                    el("p", "text-[14px] leading-[1.6] text-[#5B6661]", item.excerpt),
+                    el("span", "mt-1 text-[14px] font-bold text-[#2F6A38]", "Baca selengkapnya →"),
                 );
                 card.append(cover, text);
                 return card;

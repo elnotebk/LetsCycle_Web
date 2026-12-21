@@ -9,22 +9,18 @@
     <title>Uji API &amp; CORS | LetCycle</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/app.css">
     <script src="Dashboard/src/page/fileProtocolWarning.js"></script>
+    <script type="module" src="shared/layout/chrome.js"></script>
     <script type="module" src="Dashboard/src/page/ApiTestPage.js"></script>
 </head>
 
 <!-- Halaman demo Week 13 (CORS & API Integration). Sengaja tidak ditautkan dari navbar. -->
-<body class="min-h-screen bg-paper text-ink">
-    <header class="w-full bg-[linear-gradient(105deg,#1F5C2E,#3A7D44)] text-white shadow-[0_8px_20px_rgba(23,74,41,0.15)]">
-        <div class="mx-auto flex min-h-[64px] w-page items-center justify-between gap-4 mobile:w-page-sm">
-            <a class="text-[21px] font-extrabold tracking-[-0.8px] text-white" href="Dashboard/index.html">LetCycle</a>
-            <span class="text-[13px] font-semibold text-white/85">Demo Week 13: CORS &amp; API Integration</span>
-        </div>
-    </header>
+<body class="flex min-h-screen flex-col bg-paper text-ink">
+    <header data-site-header></header>
 
-    <main class="mx-auto grid w-page gap-6 py-10 mobile:w-page-sm mobile:py-6">
+    <main class="lc-container grid gap-6 pb-16 pt-8">
         <div>
             <p class="mb-[9px] text-[12px] font-extrabold uppercase tracking-[1.6px] text-teal">Halaman uji</p>
             <h1 class="text-[clamp(26px,4vw,34px)] font-extrabold leading-[1.2] tracking-[-1px] text-ink">Uji API &amp; CORS</h1>
@@ -81,6 +77,7 @@
             <div class="grid gap-4" data-results aria-live="polite"></div>
         </section>
     </main>
+    <footer data-site-footer></footer>
 </body>
 
 </html>

@@ -11,7 +11,7 @@ import { el } from "../utils/dom.js";
 export class FormDialog {
     static open({ title, description = "", fields, submitLabel = "Simpan", onSubmit, danger = false }) {
         return new Promise((resolve) => {
-            const dialog = el("dialog", "w-[min(560px,calc(100vw-32px))] rounded-[14px] border border-[#E1E8DC] bg-white p-0 text-ink shadow-[0_24px_60px_rgba(38,50,56,0.25)] backdrop:bg-[rgba(38,50,56,0.45)]", "", { "aria-labelledby": "form-dialog-title" });
+            const dialog = el("dialog", "w-[min(560px,calc(100vw-32px))] rounded-[24px] border border-[#E1E8DC] bg-white p-0 text-ink shadow-[0_24px_60px_rgba(38,50,56,0.25)] backdrop:bg-[rgba(38,50,56,0.45)]", "", { "aria-labelledby": "form-dialog-title" });
             const form = el("form", "grid max-h-[calc(100vh-48px)] grid-rows-[auto_minmax(0,1fr)_auto]", "", { novalidate: true });
 
             const header = el("div", "grid gap-1 border-b border-[#E1E8DC] px-6 py-4");
@@ -23,9 +23,9 @@ export class FormDialog {
             const status = el("p", "rounded-[10px] bg-[#FBEDEC] px-3 py-2.5 text-[13px] font-semibold text-[#8F342F] empty:hidden", "", { role: "alert" });
             body.append(status);
 
-            const footer = el("div", "flex justify-end gap-2.5 border-t border-[#E1E8DC] bg-paper px-6 py-4");
+            const footer = el("div", "flex flex-wrap justify-end gap-2.5 border-t border-[#E1E8DC] px-6 py-4");
             const cancel = el("button", "lc-btn-secondary", "Batal", { type: "button" });
-            const submit = el("button", danger ? "lc-btn bg-[#8F342F] text-white hover:bg-[#7A2E29]" : "lc-btn-primary", submitLabel, { type: "submit" });
+            const submit = el("button", danger ? "lc-btn bg-[#C0392B] text-white hover:bg-[#A93226]" : "lc-btn-primary", submitLabel, { type: "submit" });
             footer.append(cancel, submit);
 
             form.append(header, body, footer);

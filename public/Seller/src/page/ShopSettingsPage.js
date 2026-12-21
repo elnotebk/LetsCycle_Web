@@ -1,7 +1,7 @@
 import { ShopService } from "../../../Dashboard/src/services/ShopService.js";
 import { toast } from "../../../shared/components/ToastComponent.js";
 import { PageKit } from "../../../shared/layout/PageKit.js";
-import { el } from "../../../shared/utils/dom.js";
+import { el, icon } from "../../../shared/utils/dom.js";
 import { sellerBadges } from "./SellerShared.js";
 
 /** Pengaturan Toko: ubah nama, kota, deskripsi (kolom shop_* di profiles). */
@@ -10,12 +10,12 @@ class ShopSettingsPage {
     #shops = new ShopService();
 
     async init() {
-        if (!(await this.#kit.start({ access: "shop", mode: "seller", active: "settings" }))) return;
+        if (!(await this.#kit.start({ access: "shop", section: "shop", active: "settings" }))) return;
         sellerBadges(this.#kit);
         const user = this.#kit.user;
-        const form = el("form", "lc-card lc-card-body grid max-w-[640px] gap-5", "", { novalidate: true });
+        const form = el("form", "lc-card lc-card-body grid grid-cols-2 gap-5 sm-down:grid-cols-1", "", { novalidate: true });
         const field = (name, label, value, { textarea = false, maxlength, hint = "" } = {}) => {
-            const wrapper = el("div", "lc-field");
+            const wrapper = el("div", textarea ? "lc-field col-span-full" : "lc-field");
             wrapper.append(el("label", "lc-label", label, { for: `shop-${name}` }));
             const input = el(textarea ? "textarea" : "input", "lc-input", "", { id: `shop-${name}`, name, maxlength, type: textarea ? null : "text" });
             input.value = value ?? "";
@@ -24,12 +24,19 @@ class ShopSettingsPage {
             wrapper.append(el("span", "lc-field-error", "", { "data-field-error": name }));
             return wrapper;
         };
+        const identity = el("div", "col-span-full flex items-center gap-3 border-b border-[#E1E8DC] pb-4");
+        const badge = el("span", "grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-teal text-white");
+        badge.append(icon("shop", "h-6 w-6"));
+        const identityText = el("div", "grid gap-1");
+        identityText.append(el("strong", "text-[16px] text-ink", user.shopName ?? "Toko Saya"), el("span", "lc-chip w-fit bg-[#E8F0E2] text-[#2F6A38]", "Toko aktif"));
+        identity.append(badge, identityText);
+        form.append(identity);
         form.append(
             field("shopName", "Nama toko (wajib)", user.shopName, { maxlength: 60, hint: "3–60 karakter, harus unik." }),
             field("shopCity", "Kota (wajib)", user.shopCity, { maxlength: 60 }),
             field("shopDescription", "Deskripsi toko", user.shopDescription, { textarea: true, maxlength: 500 }),
         );
-        const submit = el("button", "lc-btn-primary w-fit", "Simpan Pengaturan", { type: "submit" });
+        const submit = el("button", "lc-btn-primary col-span-full w-fit justify-self-end sm-down:w-full", "Simpan Perubahan", { type: "submit" });
         form.append(submit);
         form.addEventListener("submit", async (event) => {
             event.preventDefault();

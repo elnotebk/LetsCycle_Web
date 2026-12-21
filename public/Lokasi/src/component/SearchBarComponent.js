@@ -15,7 +15,7 @@ export class SearchBarComponent {
     /** Renders the search field, icon, and clear button. */
     render() {
         const wrapper = document.createElement("div");
-        wrapper.className = "relative flex h-[38px] min-w-0 items-center rounded-lg border border-[#AEB8B0] bg-white focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgba(58,125,68,0.13)]";
+        wrapper.className = "relative flex h-[50px] min-w-0 items-center rounded-full border border-[#E1E8DC] bg-white pl-3 focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgba(58,125,68,0.13)]";
         const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         icon.setAttribute("class", "ml-2.5 h-4 w-4 flex-[0_0_16px] fill-none stroke-muted stroke-[1.7] [stroke-linecap:round]");
         icon.setAttribute("aria-hidden", "true");
@@ -25,7 +25,7 @@ export class SearchBarComponent {
         icon.append(iconPath);
 
         this.#input = document.createElement("input");
-        this.#input.className = "h-full w-full min-w-0 bg-transparent pl-[7px] pr-0.5 text-[12px] text-ink outline-none placeholder:text-[#8B938E] [&::-webkit-search-cancel-button]:appearance-none";
+        this.#input.className = "h-full w-full min-w-0 bg-transparent pl-2 pr-1 text-[15px] text-ink outline-none placeholder:text-[#5B6661] [&::-webkit-search-cancel-button]:appearance-none";
         this.#input.type = "search";
         this.#input.name = "location-search";
         this.#input.placeholder = "Cari lokasi...";

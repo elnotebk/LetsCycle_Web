@@ -1,4 +1,5 @@
 import { AuthGuard } from "../../Dashboard/src/services/AuthGuard.js";
+import { NotificationService } from "../../Dashboard/src/services/SellerService.js";
 import { toast } from "../components/ToastComponent.js";
 import { el, revealPage, showGuardError } from "../utils/dom.js";
 import { AccountSidebar } from "./AccountSidebar.js";
@@ -13,19 +14,24 @@ export class PageKit {
     guard = new AuthGuard();
     user = null;
     #sidebar;
+    #badges = {};
 
     /**
-     * @param {{ access: "auth"|"shop"|"admin", mode?: "buyer"|"seller", active: string }} options
+     * @param {{ access: "auth"|"shop"|"admin", section?: "account"|"shop", active: string }} options
      * @returns {Promise<boolean>} false bila halaman sedang dialihkan atau gagal dimuat
      */
-    async start({ access, mode = "buyer", active }) {
+    async start({ access, section = "account", active }) {
         try {
             if (access === "admin") this.user = await this.guard.requireRole("admin");
             else if (access === "shop") this.user = await this.guard.requireActiveShop();
             else this.user = await this.guard.requireAuth();
             if (!this.user) return false;
 
-            this.#sidebar = { access, mode, active };
+            this.#sidebar = { access, section, active };
+            if (access !== "admin") {
+                const unread = await new NotificationService().unreadCount().catch(() => 0);
+                if (unread) this.#badges.notifications = unread;
+            }
             await this.refreshSidebar();
         } catch (error) {
             if (await this.guard.handleApiError(error)) return false;
@@ -38,9 +44,10 @@ export class PageKit {
 
     /** Menggambar ulang sidebar (mis. setelah badge berubah). */
     async refreshSidebar(badges = {}) {
-        const { access, mode, active } = this.#sidebar;
-        if (access === "admin") new AdminSidebar().render(this.user, { active, badges });
-        else await new AccountSidebar().render(this.user, { mode, active, badges });
+        this.#badges = { ...this.#badges, ...badges };
+        const { access, section, active } = this.#sidebar;
+        if (access === "admin") new AdminSidebar().render(this.user, { active, badges: this.#badges });
+        else await new AccountSidebar().render(this.user, { section, active, badges: this.#badges });
     }
 
     get body() {

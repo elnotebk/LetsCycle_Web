@@ -24,7 +24,7 @@ class IncomingOrdersPage {
     #items = [];
 
     async init() {
-        if (!(await this.#kit.start({ access: "shop", mode: "seller", active: "incoming" }))) return;
+        if (!(await this.#kit.start({ access: "shop", section: "shop", active: "incoming" }))) return;
         this.#kit.setSubtitle(`Proses pesanan pembeli untuk produk daur ulang milik Toko ${this.#kit.user.shopName}.`);
 
         const search = el("label", "relative block");
@@ -96,7 +96,7 @@ class IncomingOrdersPage {
 
     #row(order) {
         const row = el("tr");
-        const info = el("td");
+        const info = el("td", "min-w-[200px]");
         info.append(el("p", "font-bold text-ink", order.code), el("p", "max-w-[260px] text-[12px] text-[#5B6661]", order.itemSummary));
         const status = el("td");
         status.append(StatusChip.create(order.status, CHIPS));

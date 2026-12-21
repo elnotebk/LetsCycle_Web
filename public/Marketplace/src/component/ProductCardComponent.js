@@ -55,6 +55,7 @@ export class ProductCardComponent {
             remove.setAttribute("aria-label", `Hapus ${product.name}`);
             remove.addEventListener("click", () => onDelete(this, remove));
             ownerActions.hidden = false;
+            this.#addButton.hidden = true; // produk sendiri: Edit/Hapus menggantikan + Keranjang
         }
     }
 

@@ -4,9 +4,12 @@ import { FormValidator } from "../../../Dashboard/src/validators/FormValidator.j
 import { Flash } from "../../../shared/components/Flash.js";
 import { AccountSidebar } from "../../../shared/layout/AccountSidebar.js";
 
-const PRODUCTS_URL = new URL("../../produk.html", import.meta.url).href;
+const SUMMARY_URL = new URL("../../ringkasan.html", import.meta.url).href;
 
-/** Buka Toko (sekali): mengisi shop_name, shop_city, shop_description lalu shop_active = true. */
+/**
+ * Pendaftaran toko (sekali): mengisi shop_name, shop_city, shop_description lalu shop_active = true.
+ * Setelah toko terdaftar, kartu Toko Saya muncul di sidebar akun.
+ */
 export class OpenShopPage {
     #guard;
     #shops;
@@ -24,14 +27,14 @@ export class OpenShopPage {
             this.#user = await this.#guard.requireAuth();
             if (!this.#user) return;
             if (this.#user.shopActive) {
-                window.location.replace(this.#next);
+                window.location.replace(SUMMARY_URL); // sudah punya toko -> kelola toko
                 return;
             }
             if (this.#user.isSuspended) {
                 guardStatus.textContent = "Akun Anda sedang ditangguhkan admin, sehingga belum bisa membuka toko.";
                 return;
             }
-            await new AccountSidebar().render(this.#user, { mode: "buyer", active: "" });
+            await new AccountSidebar().render(this.#user, { section: "account", active: "" });
         } catch (error) {
             guardStatus.textContent = error.message;
             return;
@@ -43,7 +46,7 @@ export class OpenShopPage {
     }
 
     get #next() {
-        return AuthGuard.safeRedirect(new URLSearchParams(window.location.search).get("next"), PRODUCTS_URL);
+        return AuthGuard.safeRedirect(new URLSearchParams(window.location.search).get("next"), SUMMARY_URL);
     }
 
     async #submit(event) {
@@ -64,18 +67,18 @@ export class OpenShopPage {
         const button = this.#form.querySelector('[type="submit"]');
         const status = document.querySelector("[data-form-status]");
         button.disabled = true;
-        button.textContent = "Membuka toko...";
+        button.querySelector("span").textContent = "Membuka toko...";
         status.textContent = "";
         try {
             await this.#shops.openShop(this.#user.id, values);
-            Flash.set(`Toko "${values.shopName}" sudah aktif. Yuk tambahkan produk pertamamu!`);
+            Flash.set("Toko berhasil dibuka.");
             window.location.assign(this.#next);
         } catch (error) {
             if (await this.#guard.handleApiError(error)) return;
             if (error.status === 409) FormValidator.renderErrors(this.#form, { shopName: error.message });
             else status.textContent = error.message;
             button.disabled = false;
-            button.textContent = "Buka Toko";
+            button.querySelector("span").textContent = "Buka Toko";
         }
     }
 }

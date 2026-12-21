@@ -12,21 +12,26 @@ export async function sellerBadges(kit, orders = new OrderService()) {
     }
 }
 
-/** Kartu statistik (desain: ikon berwarna, angka besar, keterangan kecil). */
-export function statCard({ label, value, note = "", iconName, tone = "green" }) {
+/** Kartu statistik (desain: label + ikon pastel di kanan, angka serif besar, keterangan kecil). */
+export function statCard({ label, value, note = "", iconName, tone = "green", highlight = false }) {
     const tones = {
-        green: "bg-[#E3F0DC] text-[#2F6A38]",
-        yellow: "bg-[#FBEFC9] text-[#7A5A00]",
-        teal: "bg-[#DDEDEE] text-teal",
-        red: "bg-[#FBE3E1] text-[#8F342F]",
+        green: "bg-[#E8F0E2] text-[#2F6A38]",
+        yellow: "bg-[#FBEFD9] text-[#8A5A00]",
+        teal: "bg-[#E3EEF0] text-teal",
+        red: "bg-[#FBE3E1] text-[#C0392B]",
         purple: "bg-[#ECEBFA] text-[#3F3A8C]",
     };
-    const card = el("div", "lc-stat");
-    const badge = el("span", `lc-stat-icon ${tones[tone]}`);
-    badge.append(icon(iconName, "h-5 w-5"));
-    const text = el("div", "grid min-w-0 gap-0.5");
-    text.append(el("p", "text-[13px] font-semibold text-[#5B6661]", label), el("p", "text-[26px] font-extrabold leading-tight text-ink [overflow-wrap:anywhere]", value));
-    if (note) text.append(el("p", "text-[12px] text-[#5B6661]", note));
-    card.append(badge, text);
+    const card = el("div", highlight
+        ? "relative grid content-start gap-2 overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,#174A4A,#2F6A38)] p-5 text-white"
+        : "lc-stat");
+    const head = el("div", "flex items-start justify-between gap-3");
+    head.append(el("p", `text-[13px] font-semibold ${highlight ? "text-white/85" : "text-[#5B6661]"}`, label));
+    if (iconName && !highlight) {
+        const badge = el("span", `lc-stat-icon h-9 w-9 ${tones[tone]}`);
+        badge.append(icon(iconName, "h-[18px] w-[18px]"));
+        head.append(badge);
+    }
+    card.append(head, el("p", `font-serif text-[clamp(32px,3vw,44px)] leading-none [overflow-wrap:anywhere] ${highlight ? "text-white" : "text-teal"}`, value));
+    if (note) card.append(el("p", `text-[12px] ${highlight ? "text-white/80" : "text-[#5B6661]"}`, note));
     return card;
 }

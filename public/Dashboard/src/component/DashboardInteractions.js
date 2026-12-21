@@ -17,7 +17,7 @@ export class DashboardInteractions {
 
     #initRevealAndCounters() {
         const revealTargets = document.querySelectorAll("[data-reveal]");
-        const impactSection = document.querySelector(".impact-section");
+        const impactSection = document.querySelector("[data-impact-section]");
         const counters = document.querySelectorAll("[data-impact-count]");
         const animateCounters = () => {
             counters.forEach((counter) => this.#animateImpactCount(counter));
@@ -37,7 +37,7 @@ export class DashboardInteractions {
                     }
                     currentObserver.unobserve(entry.target);
                 });
-            }, { threshold: 0.18 });
+            }, { threshold: 0.05, rootMargin: "0px 0px -40px 0px" });
 
             revealTargets.forEach((target) => observer.observe(target));
         } else {

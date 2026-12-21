@@ -1,3 +1,5 @@
+import { AuthService } from "../../Dashboard/src/services/AuthService.js";
+import { Flash } from "../components/Flash.js";
 import { el, icon } from "../utils/dom.js";
 
 const page = (path) => new URL(path, import.meta.url).href;
@@ -30,7 +32,7 @@ export class AdminSidebar {
 
     render(user, { active, badges = {} }) {
         if (!this.#root) return;
-        const card = el("div", "lc-card grid gap-4 p-5");
+        const card = el("div", "lc-card grid gap-4 p-4");
         const head = el("div", "flex items-center gap-3");
         const badge = el("span", "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-[#3F3A8C] text-white");
         badge.append(icon("shield", "h-6 w-6"));
@@ -41,16 +43,30 @@ export class AdminSidebar {
 
         for (const { group, items } of ADMIN_MENU) {
             const section = el("nav", "grid gap-1 tablet:flex tablet:overflow-x-auto tablet:pb-1", "", { "aria-label": group });
-            section.append(el("p", "px-3 pb-1 pt-1 tablet:hidden text-[11px] font-extrabold uppercase tracking-[1.2px] text-[#5B6661]", group));
+            section.append(el("p", "px-3 pb-1 pt-1 tablet:hidden text-[11px] font-bold uppercase tracking-[0.14em] text-[#5B6661]", group));
             for (const item of items) {
                 const isActive = item.key === active;
-                const link = el("a", `flex min-h-[42px] items-center gap-3 rounded-[8px] border-l-[3px] px-3 text-[14px] font-semibold tablet:shrink-0 tablet:whitespace-nowrap tablet:rounded-[999px] tablet:border tablet:border-[#E1E8DC] ${isActive ? "border-primary bg-soft text-[#2F6A38]" : "border-transparent text-ink hover:bg-paper"}`, "", { href: item.href, "aria-current": isActive ? "page" : null });
+                const link = el("a", `flex min-h-[42px] items-center gap-3 rounded-[12px] border-l-[3px] px-3 text-[14px] font-semibold tablet:shrink-0 tablet:whitespace-nowrap tablet:rounded-full tablet:border tablet:px-4 ${isActive ? "border-primary bg-[#E8F0E2] text-[#2F6A38] tablet:border-[#C9D8C2]" : "border-transparent text-ink hover:bg-[#F5F7F2] tablet:border-[#E1E8DC] tablet:bg-white"}`, "", { href: item.href, "aria-current": isActive ? "page" : null });
                 link.append(icon(item.icon), el("span", "flex-1", item.label));
                 if (badges[item.key]) link.append(el("span", "grid h-6 min-w-6 place-items-center rounded-[999px] bg-[#C0392B] px-1.5 text-[12px] font-bold text-white", String(badges[item.key])));
                 section.append(link);
             }
             card.append(section);
         }
-        this.#root.replaceChildren(card);
+        const logout = el("button", "lc-btn-danger w-full", "", { type: "button" });
+        logout.append(icon("logout", "h-4 w-4"), document.createTextNode("Keluar"));
+        logout.addEventListener("click", async () => {
+            logout.disabled = true;
+            AuthService.signingOut = true;
+            try {
+                await new AuthService().logout();
+                Flash.set("Kamu sudah keluar.");
+                window.location.assign(page("../../Dashboard/index.html"));
+            } catch {
+                AuthService.signingOut = false;
+                logout.disabled = false;
+            }
+        });
+        this.#root.replaceChildren(card, logout);
     }
 }

@@ -17,7 +17,7 @@ export class CityFilterComponent {
     render() {
         this.#button = document.createElement("button");
         this.#button.type = "button";
-        this.#button.className = "h-[38px] min-w-[82px] cursor-pointer rounded-lg border border-primary bg-primary px-3 text-[12px] font-bold text-white hover:bg-[#2F6938] phone:min-w-[76px] phone:px-[9px]";
+        this.#button.className = "h-[50px] min-w-[96px] cursor-pointer rounded-full bg-[linear-gradient(90deg,#174A4A,#3A7D44)] px-5 text-[14px] font-bold text-white hover:brightness-110 phone:min-w-[76px] phone:px-[9px]";
         this.#button.setAttribute("aria-haspopup", "listbox");
         this.#button.setAttribute("aria-expanded", "false");
         this.#button.addEventListener("click", () => this.#toggle());

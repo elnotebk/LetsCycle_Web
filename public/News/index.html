@@ -8,20 +8,21 @@
     <title>Berita Lingkungan | LetCycle</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/app.css">
     <script type="module" src="../shared/layout/chrome.js"></script>
     <script type="module" src="src/page/NewsListPage.js"></script>
 </head>
 
-<body class="min-h-screen bg-paper text-ink">
+<body class="min-h-screen bg-paper text-ink flex flex-col">
     <header data-site-header></header>
 
     <main class="lc-shell-wide">
         <p class="py-16 text-center text-[14px] text-[#5B6661]" data-guard-status role="status" aria-live="polite">Memuat berita...</p>
         <div class="grid min-w-0 gap-5" data-protected-content hidden>
             <div class="flex flex-wrap items-end justify-between gap-4" data-page-header>
-                <div class="min-w-0">
+                <div class="grid min-w-0 gap-3">
+                    <p class="lc-eyebrow">Kabar lingkungan</p>
                     <h1 class="lc-page-title" data-page-title>Berita Lingkungan</h1>
                     <p class="lc-page-subtitle empty:hidden" data-page-subtitle>Kabar dan tips pengelolaan sampah dari LetCycle.</p>
                 </div>
@@ -30,6 +31,7 @@
             <div class="grid min-w-0 gap-5" data-page-body></div>
         </div>
     </main>
+    <footer data-site-footer></footer>
 </body>
 
 </html>

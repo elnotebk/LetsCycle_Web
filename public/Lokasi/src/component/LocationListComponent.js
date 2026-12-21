@@ -1,4 +1,4 @@
-const detailClasses = "flex min-w-0 items-start gap-1.5 overflow-hidden text-ellipsis text-[11px] leading-[1.45] text-muted";
+const detailClasses = "flex min-w-0 items-start gap-1.5 text-[13px] leading-[1.5] text-[#5B6661]";
 
 /** Renders location cards and the list's loading, empty, and error states. */
 export class LocationListComponent {
@@ -48,33 +48,37 @@ export class LocationListComponent {
 
     #createLocation(location, selectedId) {
         const item = document.createElement("article");
-        item.className = "relative grid min-h-[86px] cursor-pointer content-center gap-0.5 border-b border-[#DCE2DB] pb-[11px] pl-[5px] pr-[37px] pt-3 transition-colors duration-[140ms] hover:bg-[#F8FAF6] aria-pressed:border-b-line aria-pressed:bg-soft aria-pressed:shadow-[inset_3px_0_#3A7D44]";
+        const selected = location.id === selectedId;
+        // Kartu bisa diklik dengan mouse; untuk keyboard/pembaca layar, tombol di judul yang dipakai
+        // (agar tidak ada elemen interaktif bersarang di dalam role=button).
+        item.className = `relative grid min-h-[96px] cursor-pointer content-center gap-1 rounded-[18px] border py-4 pl-[72px] pr-[84px] transition-colors [counter-increment:lokasi] before:absolute before:left-4 before:top-4 before:grid before:h-10 before:w-10 before:place-items-center before:rounded-[12px] before:bg-teal before:text-[15px] before:font-bold before:text-white before:content-[counter(lokasi)] hover:border-[#C9D8C2] mobile:pr-4 mobile:pb-12 ${selected ? "border-primary bg-[#E8F0E2]" : "border-[#E1E8DC] bg-white"}`;
         item.dataset.locationId = String(location.id);
-        item.tabIndex = 0;
-        item.setAttribute("role", "button");
-        item.setAttribute("aria-label", `Pilih ${location.nama}`);
-        item.setAttribute("aria-pressed", String(location.id === selectedId));
         item.addEventListener("click", (event) => {
-            if (!event.target.closest("a")) this.#onSelect(location.id);
-        });
-        item.addEventListener("keydown", (event) => {
-            if ((event.key === "Enter" || event.key === " ") && event.target === item) {
-                event.preventDefault();
-                this.#onSelect(location.id);
-            }
+            if (!event.target.closest("a, button")) this.#onSelect(location.id);
         });
 
         const title = document.createElement("h3");
-        title.className = "mb-px truncate text-[13px] font-bold leading-[1.4] text-teal";
-        title.textContent = location.nama;
+        title.className = "min-w-0 text-[15px] font-bold leading-[1.4] text-ink";
+        const select = document.createElement("button");
+        select.type = "button";
+        select.className = "block w-full cursor-pointer truncate rounded-[6px] text-left";
+        select.setAttribute("aria-pressed", String(selected));
+        select.textContent = location.nama;
+        select.addEventListener("click", () => this.#onSelect(location.id));
+        title.append(select);
 
         const directions = document.createElement("a");
-        directions.className = "absolute right-2 top-[11px] grid h-[27px] w-[27px] -rotate-[35deg] place-items-center rounded-full text-[14px] text-muted hover:bg-soft hover:text-primary";
+        directions.className = "absolute right-4 top-3 inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-[13px] font-bold text-[#2F6A38] hover:bg-[#F5F7F2] hover:underline mobile:bottom-3 mobile:top-auto";
         directions.href = location.directionsUrl;
         directions.target = "_blank";
         directions.rel = "noopener noreferrer";
-        directions.setAttribute("aria-label", `Buka rute ke ${location.nama} di Google Maps`);
-        directions.textContent = "➤";
+        const routeHint = document.createElement("span");
+        routeHint.className = "sr-only";
+        routeHint.textContent = ` ke ${location.nama} (Google Maps, tab baru)`;
+        const arrow = document.createElement("span");
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = " ➤";
+        directions.append(document.createTextNode("Rute"), routeHint, arrow);
 
         const address = document.createElement("p");
         address.className = detailClasses;
@@ -93,7 +97,7 @@ export class LocationListComponent {
 
     #icon(symbol) {
         const icon = document.createElement("span");
-        icon.className = "w-[13px] flex-[0_0_13px] text-center text-[11px] leading-[1.45] text-ink";
+        icon.className = "w-[14px] flex-[0_0_14px] text-center text-[12px] leading-[1.5] text-[#5B6661]";
         icon.setAttribute("aria-hidden", "true");
         icon.textContent = symbol;
         return icon;
@@ -111,7 +115,7 @@ export class LocationListComponent {
     #actionButton(label, action) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "min-h-9 cursor-pointer rounded-lg border border-primary bg-primary px-3.5 text-[12px] font-bold text-white hover:bg-[#2F6938]";
+        button.className = "lc-btn-primary lc-btn-sm";
         button.textContent = label;
         button.addEventListener("click", action);
         return button;

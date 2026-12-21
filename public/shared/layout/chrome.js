@@ -1,3 +1,4 @@
-// Kerangka halaman Akun / Toko / Admin: header situs lalu navbar (urutan impor penting).
+// Kerangka halaman: header (navbar pil) & footer lalu navbar (urutan impor penting).
 import "./SiteHeader.js";
+import "./SiteFooter.js";
 import "../../Dashboard/src/component/NavbarComponent.js";

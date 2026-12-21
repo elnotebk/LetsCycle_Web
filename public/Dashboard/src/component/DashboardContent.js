@@ -21,7 +21,7 @@ export class DashboardContent {
         await Promise.allSettled([this.#renderWaste(), this.#renderNews()]);
     }
 
-    /** Kartu kategori sampah memakai kartu statis pertama sebagai templat agar desainnya sama. */
+    /** Kartu kategori sampah memakai kartu statis sebagai templat agar desainnya sama. */
     async #renderWaste() {
         const grid = document.querySelector("[data-waste-grid]");
         if (!grid) return;
@@ -32,13 +32,7 @@ export class DashboardContent {
             const card = templates[index % templates.length].cloneNode(true);
             card.querySelector("h3").textContent = row.name;
             card.querySelector("p").textContent = row.description || "Pilah, bersihkan, lalu setor ke lokasi terdekat.";
-            const price = card.querySelector("strong");
-            const label = price.querySelector("span");
-            label.textContent = "Harga";
-            const unit = document.createElement("span");
-            unit.className = price.lastElementChild?.className ?? "";
-            unit.textContent = "/kg";
-            price.replaceChildren(label, document.createTextNode(`Rp ${PRICE.format(row.price_per_kg)}`), unit);
+            card.querySelector("[data-waste-price]").textContent = `Rp ${PRICE.format(row.price_per_kg)}`;
             return card;
         }));
     }
@@ -49,12 +43,13 @@ export class DashboardContent {
         if (!section || !grid) return;
         const items = await this.#news.list({ limit: 3 });
         if (!items.length) return;
-        grid.replaceChildren(...items.map((item) => {
+        const tints = ["bg-[#E8F0E2]", "bg-[#E3EEF0]", "bg-[#EEF4DF]"];
+        grid.replaceChildren(...items.map((item, index) => {
             const card = document.createElement("a");
             card.href = NEWS_DETAIL(item.slug);
-            card.className = "group flex flex-col overflow-hidden rounded-[15px] border border-line bg-white shadow-[0_5px_16px_rgba(38,50,56,0.045)] transition-[transform,box-shadow] duration-[180ms] hover:-translate-y-1 hover:shadow-[0_13px_28px_rgba(38,50,56,0.11)]";
+            card.className = "lc-card group flex flex-col overflow-hidden transition-shadow hover:shadow-[0_16px_36px_rgba(23,74,74,0.12)]";
             const cover = document.createElement("div");
-            cover.className = "aspect-[16/9] w-full bg-[linear-gradient(135deg,#E8F0E2,#A7C957)]";
+            cover.className = `aspect-[16/9] w-full ${tints[index % tints.length]}`;
             if (item.coverUrl) {
                 const image = document.createElement("img");
                 image.src = item.coverUrl;
@@ -64,17 +59,20 @@ export class DashboardContent {
                 cover.append(image);
             }
             const body = document.createElement("div");
-            body.className = "grid gap-2 p-5";
-            const date = document.createElement("p");
-            date.className = "text-[12px] font-semibold text-teal";
-            date.textContent = item.published_at ? DATE.format(new Date(item.published_at)) : "";
+            body.className = "grid flex-1 content-start gap-2 p-5";
+            const meta = document.createElement("p");
+            meta.className = "text-[11px] font-bold uppercase tracking-[0.14em] text-[#2F6A38]";
+            meta.textContent = `Berita · ${item.published_at ? DATE.format(new Date(item.published_at)) : ""}`;
             const title = document.createElement("h3");
-            title.className = "text-[17px] font-bold leading-[1.35] text-ink group-hover:text-primary";
+            title.className = "text-[18px] font-bold leading-[1.35] text-ink group-hover:text-teal";
             title.textContent = item.title;
             const excerpt = document.createElement("p");
-            excerpt.className = "text-[13px] leading-[1.6] text-muted";
+            excerpt.className = "text-[14px] leading-[1.6] text-[#5B6661]";
             excerpt.textContent = item.excerpt;
-            body.append(date, title, excerpt);
+            const more = document.createElement("span");
+            more.className = "mt-1 text-[14px] font-bold text-[#2F6A38]";
+            more.textContent = "Baca selengkapnya →";
+            body.append(meta, title, excerpt, more);
             card.append(cover, body);
             return card;
         }));

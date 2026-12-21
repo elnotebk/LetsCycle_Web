@@ -15,7 +15,7 @@ class WishlistPage {
     #grid = el("div", "grid grid-cols-3 gap-5 lg-down:grid-cols-2 sm-down:grid-cols-1");
 
     async init() {
-        if (!(await this.#kit.start({ access: "auth", mode: "buyer", active: "wishlist" }))) return;
+        if (!(await this.#kit.start({ access: "auth", section: "account", active: "wishlist" }))) return;
         this.#kit.body.append(this.#grid);
         await this.#load();
     }
@@ -38,21 +38,21 @@ class WishlistPage {
     }
 
     #card(item) {
-        const card = el("article", "lc-card flex flex-col overflow-hidden");
+        const card = el("article", `lc-card flex flex-col overflow-hidden ${item.available ? "" : "bg-[#FAFBF8]"}`);
         const link = el("a", "block", "", { href: DETAIL_URL(item.id) });
-        const image = el("img", "aspect-[4/3] w-full bg-soft object-cover", "", { src: item.imageUrl ?? PLACEHOLDER, alt: item.name, loading: "lazy" });
+        const image = el("img", `aspect-[4/3] w-full bg-[#E8F0E2] object-cover ${item.available ? "" : "opacity-50 grayscale"}`, "", { src: item.imageUrl ?? PLACEHOLDER, alt: item.name, loading: "lazy" });
         image.addEventListener("error", () => { image.src = PLACEHOLDER; }, { once: true });
         link.append(image);
         const body = el("div", "flex flex-1 flex-col gap-1.5 p-4");
         body.append(
-            el("a", "text-[15px] font-bold leading-[1.35] text-ink hover:text-primary", item.name, { href: DETAIL_URL(item.id) }),
-            el("p", "text-[17px] font-extrabold text-[#2F6A38]", rupiah(item.price)),
+            el("a", `text-[15px] font-bold leading-[1.35] hover:text-teal ${item.available ? "text-ink" : "text-[#5B6661]"}`, item.name, { href: DETAIL_URL(item.id) }),
+            el("p", `font-serif text-[28px] leading-none ${item.available ? "text-teal" : "text-[#5B6661]"}`, rupiah(item.price)),
             el("p", "text-[12px] text-[#5B6661]", [item.shopName, item.shopCity].filter(Boolean).join(" · ")),
         );
-        if (!item.available) body.append(el("p", "text-[12px] font-semibold text-[#8F342F]", "Sedang tidak tersedia"));
+        if (!item.available) body.append(el("span", "lc-chip w-fit bg-[#FBE3E1] text-[#C0392B]", "Sedang tidak tersedia"));
         const actions = el("div", "mt-auto flex gap-2 pt-3");
         const add = button("+ Keranjang", "primary", { size: "sm", disabled: !item.available });
-        add.classList.add("flex-1");
+        add.hidden = !item.available;
         add.addEventListener("click", async () => {
             add.disabled = true;
             try {

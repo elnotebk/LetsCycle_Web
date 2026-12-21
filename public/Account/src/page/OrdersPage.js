@@ -19,7 +19,7 @@ const SHOP_URL = (sellerId) => new URL(`../../../Marketplace/index.html?toko=${e
 const CART_URL = new URL("../../../Marketplace/keranjang.html", import.meta.url).href;
 const CHIPS = orderChipMap("buyer");
 
-/** Pesanan Saya (mode pembeli). Alur status diubah lewat RPC: bayar, batal, terima, retur. */
+/** Pesanan Saya. Alur status diubah lewat RPC: bayar, batal, terima, retur. */
 class OrdersPage {
     #kit = new PageKit();
     #orders = new OrderService();
@@ -30,7 +30,7 @@ class OrdersPage {
     #items = [];
 
     async init() {
-        if (!(await this.#kit.start({ access: "auth", mode: "buyer", active: "orders" }))) return;
+        if (!(await this.#kit.start({ access: "auth", section: "account", active: "orders" }))) return;
         if (!(this.#tab in BUYER_TABS)) this.#tab = "all";
 
         const search = el("label", "relative block");
@@ -104,7 +104,7 @@ class OrdersPage {
         foot.append(this.#note(order));
         const right = el("div", "grid justify-items-end gap-3 md-down:justify-items-start");
         const total = el("p", "flex items-baseline gap-2 text-[14px] text-ink");
-        total.append(document.createTextNode("Total Pesanan:"), el("strong", "text-[22px] font-extrabold text-[#2F6A38]", rupiah(order.total)));
+        total.append(document.createTextNode("Total Pesanan:"), el("strong", "font-serif text-[30px] font-normal leading-none text-teal", rupiah(order.total)));
         right.append(total, this.#actions(order));
         foot.append(right);
 

@@ -1,5 +1,4 @@
 import { CityFilterComponent } from "../component/CityFilterComponent.js";
-import { FooterComponent } from "../component/FooterComponent.js";
 import { LocationListComponent } from "../component/LocationListComponent.js";
 import { LocationMapComponent } from "../component/LocationMapComponent.js";
 import { SearchBarComponent } from "../component/SearchBarComponent.js";
@@ -55,7 +54,7 @@ export class LokasiPage {
         this.#cityFilter.render();
         this.#locationList.render({ status: "loading" });
         this.#locationMap.render();
-        new FooterComponent(document.querySelector("[data-site-footer]")).render();
+        // Footer kini digambar bersama oleh shared/layout/SiteFooter.js.
         await this.#loadInitialData();
     }
 

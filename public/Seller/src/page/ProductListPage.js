@@ -39,7 +39,7 @@ export class ProductListPage {
         try {
             this.#user = await this.#guard.requireActiveShop();
             if (!this.#user) return;
-            await new AccountSidebar().render(this.#user, { mode: "seller", active: "products" });
+            await new AccountSidebar().render(this.#user, { section: "shop", active: "products" });
             await this.#fillCategories();
         } catch (error) {
             if (await this.#guard.handleApiError(error)) return;
@@ -124,9 +124,9 @@ export class ProductListPage {
     #row(product) {
         const row = this.#el("tr", "border-t border-[#E1E8DC] align-middle");
 
-        const productCell = this.#el("td", "px-4 py-3");
+        const productCell = this.#el("td", "min-w-[240px] px-4 py-3");
         const wrap = this.#el("div", "flex items-center gap-3");
-        const image = this.#el("img", "h-12 w-12 shrink-0 rounded-[10px] bg-soft object-cover");
+        const image = this.#el("img", "h-12 w-12 shrink-0 rounded-[12px] bg-[#E8F0E2] object-cover");
         image.src = product.imageUrl ?? PLACEHOLDER;
         image.alt = "";
         image.addEventListener("error", () => { image.src = PLACEHOLDER; }, { once: true });
@@ -144,10 +144,10 @@ export class ProductListPage {
 
         const actions = this.#el("td", "px-4 py-3");
         const group = this.#el("div", "flex justify-end gap-2");
-        const edit = this.#el("a", "inline-flex min-h-[40px] items-center rounded-[10px] border border-[#E1E8DC] bg-white px-3.5 text-[13px] font-bold text-ink hover:bg-soft", "Edit");
+        const edit = this.#el("a", "lc-btn-secondary lc-btn-sm", "Edit");
         edit.href = `edit-produk.html?id=${product.id}`;
         edit.setAttribute("aria-label", `Edit ${product.name}`);
-        const remove = this.#el("button", "inline-flex min-h-[40px] cursor-pointer items-center rounded-[10px] border border-[#E5B8B0] bg-white px-3.5 text-[13px] font-bold text-[#8F342F] hover:bg-[#FBEDEC] disabled:cursor-wait disabled:opacity-60", "Hapus");
+        const remove = this.#el("button", "lc-btn-danger lc-btn-sm", "Hapus");
         remove.type = "button";
         remove.setAttribute("aria-label", `Hapus ${product.name}`);
         remove.addEventListener("click", () => this.#delete(product, remove));

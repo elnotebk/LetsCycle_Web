@@ -122,7 +122,10 @@ export class MarketplacePage {
   }
 
   #initPanels() {
-    this.#wishlistPanel = new ProductPanelComponent(document.querySelector('[data-product-panel="wishlist"]'), {
+    // Panel favorit hanya dipasang bila tombolnya ada (desain baru: wishlist lewat ikon hati di navbar).
+    const wishlistButton = document.querySelector('[data-product-panel="wishlist"]');
+    if (!wishlistButton) return;
+    this.#wishlistPanel = new ProductPanelComponent(wishlistButton, {
       title: "Favorit",
       getEmptyText: () => (this.#signedIn ? "Belum ada produk favorit." : SIGN_IN_MESSAGE),
       getRows: () => this.#wishlist.productIds.flatMap((productId) => {
@@ -241,7 +244,7 @@ export class MarketplacePage {
     this.#setBadge("cart-badge", this.#cart.count);
     this.#setBadge("wishlist-badge", this.#wishlist.count);
     this.#cards.forEach((card) => card.setWishlisted(this.#wishlist.has(card.product.id)));
-    this.#wishlistPanel.refresh();
+    this.#wishlistPanel?.refresh();
   }
 
   #setBadge(id, count) {

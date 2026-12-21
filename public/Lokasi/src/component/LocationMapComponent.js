@@ -43,6 +43,7 @@ export class LocationMapComponent {
 
         locations.forEach((location) => {
             const marker = window.L.marker([location.lat, location.lng], {
+                title: `Lokasi ${location.nama}`,
                 icon: window.L.divIcon({
                     className: "location-marker",
                     html: '<span aria-hidden="true"></span>',
@@ -92,7 +93,7 @@ export class LocationMapComponent {
         directions.href = location.directionsUrl;
         directions.target = "_blank";
         directions.rel = "noopener noreferrer";
-        directions.className = "mt-[3px] w-fit rounded-md bg-primary px-2.5 py-1 font-bold !text-white hover:bg-[#2F6938]";
+        directions.className = "mt-1 inline-flex w-fit items-center rounded-full bg-[linear-gradient(90deg,#174A4A,#3A7D44)] px-3 py-1.5 font-bold !text-white";
         directions.textContent = "Rute";
         content.append(title, address, phone, directions);
         return content;

@@ -34,7 +34,7 @@ export class AccountPage {
             if (!this.#user) return;
             [profile] = await Promise.all([
                 this.#profiles.getMyProfile(), // termasuk nomor HP (hanya untuk pemilik)
-                new AccountSidebar().render(this.#user, { mode: "buyer", active: "account" }),
+                new AccountSidebar().render(this.#user, { section: "account", active: "account" }),
             ]);
         } catch (error) {
             if (await this.#guard.handleApiError(error)) return;
@@ -88,7 +88,7 @@ export class AccountPage {
             this.#avatarForm.reset();
             toast.show("Foto profil berhasil diperbarui.");
             window.dispatchEvent(new CustomEvent(PROFILE_UPDATED));
-            await new AccountSidebar().render(await this.#refreshUser(), { mode: "buyer", active: "account" });
+            await new AccountSidebar().render(await this.#refreshUser(), { section: "account", active: "account" });
         } catch (error) {
             if (await this.#guard.handleApiError(error)) return;
             FormValidator.renderErrors(this.#avatarForm, { image: error.message });
@@ -119,7 +119,7 @@ export class AccountPage {
             await this.#profiles.updateProfile(this.#user.id, values);
             toast.show("Data akun berhasil disimpan.");
             window.dispatchEvent(new CustomEvent(PROFILE_UPDATED));
-            await new AccountSidebar().render(await this.#refreshUser(), { mode: "buyer", active: "account" });
+            await new AccountSidebar().render(await this.#refreshUser(), { section: "account", active: "account" });
         } catch (error) {
             if (await this.#guard.handleApiError(error)) return;
             if (error.status === 409) FormValidator.renderErrors(this.#profileForm, { username: error.message });

@@ -6,7 +6,7 @@ export class ConfirmDialog {
     static open({ title, message, confirmLabel = "Hapus", cancelLabel = "Batal", danger = true }) {
         return new Promise((resolve) => {
             const dialog = document.createElement("dialog");
-            dialog.className = "w-[min(440px,calc(100vw-32px))] rounded-[14px] border border-[#E1E8DC] bg-white p-0 text-ink shadow-[0_24px_60px_rgba(38,50,56,0.25)] backdrop:bg-[rgba(38,50,56,0.45)]";
+            dialog.className = "w-[min(440px,calc(100vw-32px))] rounded-[24px] border border-[#E1E8DC] bg-white p-0 text-ink shadow-[0_24px_60px_rgba(38,50,56,0.25)] backdrop:bg-[rgba(38,50,56,0.45)]";
             dialog.setAttribute("aria-labelledby", "confirm-dialog-title");
 
             const body = document.createElement("div");
@@ -21,11 +21,11 @@ export class ConfirmDialog {
             body.append(heading, text);
 
             const actions = document.createElement("div");
-            actions.className = "flex justify-end gap-2.5 border-t border-[#E1E8DC] bg-paper px-6 py-4";
-            const cancel = ConfirmDialog.#button(cancelLabel, "border border-[#E1E8DC] bg-white text-ink hover:bg-soft");
+            actions.className = "flex flex-wrap justify-end gap-2.5 px-6 pb-6";
+            const cancel = ConfirmDialog.#button(cancelLabel, "border border-[#E1E8DC] bg-white text-teal hover:bg-[#F5F7F2]");
             const confirm = ConfirmDialog.#button(confirmLabel, danger
-                ? "bg-[#8F342F] text-white hover:bg-[#7A2E29]"
-                : "bg-primary text-white hover:bg-[#2F6A38]");
+                ? "bg-[#C0392B] text-white hover:bg-[#A93226]"
+                : "bg-[linear-gradient(90deg,#174A4A,#3A7D44)] text-white");
             actions.append(cancel, confirm);
             dialog.append(body, actions);
 
@@ -49,7 +49,7 @@ export class ConfirmDialog {
     static #button(label, className) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = `min-h-[44px] cursor-pointer rounded-[10px] px-5 text-[14px] font-bold ${className}`;
+        button.className = `min-h-[44px] cursor-pointer rounded-full px-5 text-[14px] font-bold ${className}`;
         button.textContent = label;
         return button;
     }
