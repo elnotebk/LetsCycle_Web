@@ -1,6 +1,6 @@
 <?php
 // =====================================================================
-// WEEK 5 - ENDPOINT API VERSI PROSEDURAL
+// ENDPOINT API VERSI PROSEDURAL
 // Contoh pemakaian (setelah server jalan di port 3001):
 //   http://127.0.0.1:3001/api.php?resource=products
 //   http://127.0.0.1:3001/api.php?resource=products&q=tas

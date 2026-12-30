@@ -13,9 +13,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('login', [LoginController::class, 'create'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->name('login.store');
 
-    // Kelola Produk (CRUD): hanya untuk pengelola yang sudah masuk.
-    Route::middleware('auth')->group(function (): void {
-        Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::post('logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+    // Kelola Produk (CRUD): hanya untuk pengguna dengan role admin.
+    Route::middleware(['auth', 'admin'])->group(function (): void {
         Route::redirect('/', '/admin/products');
         Route::resource('products', ProductController::class)->except('show');
     });

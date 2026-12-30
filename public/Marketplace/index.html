@@ -22,10 +22,10 @@
         <!-- ===== HERO ===== -->
         <section class="relative" aria-labelledby="hero-title" data-catalog-hero>
             <div class="relative isolate overflow-hidden rounded-[28px] px-10 pb-24 pt-12 text-white mobile:rounded-[22px] mobile:px-5 mobile:pb-20 mobile:pt-9">
-                <picture class="absolute inset-0 -z-20">
-                    <source srcset="../Dashboard/assets/dashboard-hero.webp" type="image/webp">
-                    <img class="h-full w-full object-cover" src="../Dashboard/assets/dashboard-gif.gif" alt="" fetchpriority="high">
-                </picture>
+                <video class="absolute inset-0 -z-20 h-full w-full object-cover" poster="../Dashboard/assets/dashboard-hero.webp" autoplay muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true">
+                    <source src="../Dashboard/assets/dashboard-hero.webm" type="video/webm" media="(prefers-reduced-motion: no-preference)">
+                    <source src="../Dashboard/assets/dashboard-hero.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+                </video>
                 <div class="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(23,74,74,0.94)_0%,rgba(23,74,74,0.78)_45%,rgba(23,74,74,0.25)_100%)]" aria-hidden="true"></div>
                 <p class="inline-flex rounded-full border border-white/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em]">Marketplace ramah lingkungan</p>
                 <h1 class="mt-4 max-w-[560px] font-serif text-[clamp(40px,5.4vw,68px)] font-normal leading-[1.02]" id="hero-title">Sampah plastik, <em class="text-lime">jadi produk bermanfaat.</em></h1>

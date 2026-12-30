@@ -15,13 +15,15 @@ class SecurityHeaders
     /** Asal gambar QRIS dari Midtrans (sandbox untuk uji, api.midtrans.com untuk uang asli). */
     private const MIDTRANS_QR = 'https://api.sandbox.midtrans.com https://api.midtrans.com';
 
+    /** Situs yang boleh menampilkan LetCycle di dalam iframe (pameran GitKarya). */
+    private const FRAME_ANCESTORS = "'self' https://gitkarya.rajatransform.com https://*.rajatransform.com";
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
         $response->headers->remove('X-Powered-By');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy());
         if (app()->isProduction()) {
@@ -44,11 +46,11 @@ class SecurityHeaders
         $realtime = str_replace('https://', ' wss://', $supabase); // WebSocket Supabase Realtime (status bayar)
 
         return "default-src 'self'; "
-            ."script-src 'self' https://cdnjs.cloudflare.com ".self::SUPABASE_JS_CDN.'; '
-            ."style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
+            ."script-src 'self' ".self::SUPABASE_JS_CDN.'; '
+            ."style-src 'self' https://fonts.googleapis.com; "
             .'font-src https://fonts.gstatic.com; '
-            ."img-src 'self' data: blob: https://images.unsplash.com https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org ".self::MIDTRANS_QR." {$supabase}; "
-            ."connect-src 'self' {$supabase}{$realtime}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+            ."img-src 'self' data: blob: https://*.tile.openstreetmap.org ".self::MIDTRANS_QR." {$supabase}; "
+            ."connect-src 'self' {$supabase}{$realtime}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ".self::FRAME_ANCESTORS;
     }
 
     /** Origin Supabase dari config, hanya bila berupa URL https yang sah (mencegah header disusupi). */

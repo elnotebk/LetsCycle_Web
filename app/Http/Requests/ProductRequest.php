@@ -15,6 +15,9 @@ abstract class ProductRequest extends FormRequest
     /** Kolom teks pendek: pesan "maksimal N karakter" dibuat otomatis di messages(). */
     private const TEXT_FIELDS = ['nama', 'kategori', 'label', 'kata_kunci', 'gambar', 'gambar_alt', 'deskripsi'];
 
+    /** Path lokal /images/... (tanpa titik dua kali, jadi tidak bisa keluar folder) atau URL https. */
+    private const IMAGE_PATTERN = '~^(/images/[\w/-]+\.(webp|png|jpe?g|gif|svg|avif)|https://[a-z0-9.-]+(:\d+)?(/[^\s"<>]*)?)$~Di';
+
     public function authorize(): bool
     {
         return true; // Akses dibatasi oleh middleware 'auth' pada route.
@@ -29,7 +32,7 @@ abstract class ProductRequest extends FormRequest
             'label' => ['nullable', 'string', 'max:50'],
             'harga' => ['required', 'integer', 'min:0', 'max:2000000000'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
-            'gambar' => ['nullable', 'url:http,https', 'max:2048'],
+            'gambar' => ['nullable', 'string', 'max:2048', 'regex:'.self::IMAGE_PATTERN],
             'kata_kunci' => ['nullable', 'string', 'max:255'],
             'rating' => ['nullable', 'numeric', 'between:0,5'],
             'ulasan' => ['nullable', 'integer', 'min:0', 'max:2000000000'],
@@ -45,7 +48,7 @@ abstract class ProductRequest extends FormRequest
             'string' => ':attribute harus berupa teks.',
             'integer' => ':attribute harus berupa bilangan bulat.',
             'numeric' => ':attribute harus berupa angka.',
-            'url' => ':attribute harus berupa URL http:// atau https:// yang valid.',
+            'gambar.regex' => ':attribute harus berupa path /images/... atau URL https:// yang valid.',
             'max' => ':attribute maksimal :max.',
             'min' => ':attribute minimal :min.',
             'between' => ':attribute harus di antara :min dan :max.',
@@ -68,7 +71,7 @@ abstract class ProductRequest extends FormRequest
             'label' => 'Label',
             'harga' => 'Harga',
             'deskripsi' => 'Deskripsi',
-            'gambar' => 'URL gambar',
+            'gambar' => 'Gambar',
             'kata_kunci' => 'Kata kunci',
             'rating' => 'Rating',
             'ulasan' => 'Jumlah ulasan',

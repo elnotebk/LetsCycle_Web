@@ -20,12 +20,12 @@
     <header data-site-header></header>
 
     <main>
-        <!-- ===== HERO (latar GIF: WebP animasi ringan, cadangan GIF asli) ===== -->
+        <!-- ===== HERO (latar video tanpa suara; poster saat animasi dikurangi) ===== -->
         <section class="relative isolate -mt-[82px] grid min-h-[clamp(560px,52vw,720px)] place-items-center overflow-hidden px-6 pb-28 pt-[150px] text-center mobile:-mt-[74px] mobile:min-h-[540px] mobile:px-4 mobile:pb-24 mobile:pt-[150px]" aria-labelledby="hero-title">
-            <picture class="absolute inset-0 -z-20">
-                <source srcset="assets/dashboard-hero.webp" type="image/webp">
-                <img class="h-full w-full object-cover" src="assets/dashboard-gif.gif" alt="" fetchpriority="high">
-            </picture>
+            <video class="absolute inset-0 -z-20 h-full w-full object-cover" poster="assets/dashboard-hero.webp" autoplay muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true">
+                <source src="assets/dashboard-hero.webm" type="video/webm" media="(prefers-reduced-motion: no-preference)">
+                <source src="assets/dashboard-hero.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+            </video>
             <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(245,247,242,0.82)_0%,rgba(245,247,242,0.62)_45%,rgba(245,247,242,0.96)_92%,#F5F7F2_100%)]" aria-hidden="true"></div>
             <div class="mx-auto grid max-w-[760px] justify-items-center gap-5">
                 <p class="inline-flex items-center gap-2 rounded-full border border-[#E1E8DC] bg-white/90 px-4 py-1.5 text-[13px] font-semibold text-[#2F6A38]">
@@ -184,19 +184,19 @@
                 </div>
                 <div class="grid snap-x snap-mandatory auto-cols-[minmax(260px,1fr)] grid-flow-col grid-rows-[230px_230px] gap-4 overflow-x-auto pb-2 [scrollbar-width:none] tablet:grid-rows-[260px] tablet:auto-cols-[78%]" id="gallery-track" tabindex="0" role="region" aria-label="Galeri kegiatan LetCycle (geser untuk melihat lainnya)">
                     <article class="gallery-card relative row-span-2 snap-start overflow-hidden rounded-[22px] [grid-column:span_2] tablet:row-span-1 tablet:[grid-column:span_1]">
-                        <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Relawan memilah sampah untuk didaur ulang" loading="lazy">
+                        <img class="h-full w-full object-cover" src="../images/beranda/aksi-komunitas.webp" alt="Relawan memilah sampah untuk didaur ulang" loading="lazy">
                         <div class="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgba(23,74,74,0.92))] p-5 text-white"><p class="text-[11px] font-bold tracking-[0.14em]">01 / 04</p><h3 class="text-[18px] font-bold">Aksi komunitas</h3><p class="text-[13px] text-white/85">Pilah bersama, mulai dari sekitar</p></div>
                     </article>
                     <article class="gallery-card relative snap-start overflow-hidden rounded-[22px]">
-                        <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="Botol plastik yang siap dikumpulkan dan didaur ulang" loading="lazy">
+                        <img class="h-full w-full object-cover" src="../images/beranda/setor-sampah.webp" alt="Botol plastik yang siap dikumpulkan dan didaur ulang" loading="lazy">
                         <div class="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgba(23,74,74,0.92))] p-4 text-white"><p class="text-[11px] font-bold tracking-[0.14em]">02 / 04</p><h3 class="text-[16px] font-bold">Setor sampah</h3><p class="text-[12px] text-white/85">Setiap botol punya kesempatan kedua</p></div>
                     </article>
                     <article class="gallery-card relative snap-start overflow-hidden rounded-[22px]">
-                        <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="Lingkungan hijau yang dijaga bersama" loading="lazy">
+                        <img class="h-full w-full object-cover" src="../images/beranda/jaga-bumi.webp" alt="Lingkungan hijau yang dijaga bersama" loading="lazy">
                         <div class="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgba(23,74,74,0.92))] p-4 text-white"><p class="text-[11px] font-bold tracking-[0.14em]">03 / 04</p><h3 class="text-[16px] font-bold">Jaga bumi</h3><p class="text-[12px] text-white/85">Lingkungan bersih untuk masa depan</p></div>
                     </article>
                     <article class="gallery-card relative snap-start overflow-hidden rounded-[22px]">
-                        <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="Anak-anak ikut merawat lingkungan dan masa depan" loading="lazy">
+                        <img class="h-full w-full object-cover" src="../images/beranda/generasi-hijau.webp" alt="Anak-anak ikut merawat lingkungan dan masa depan" loading="lazy">
                         <div class="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgba(23,74,74,0.92))] p-4 text-white"><p class="text-[11px] font-bold tracking-[0.14em]">04 / 04</p><h3 class="text-[16px] font-bold">Generasi hijau</h3><p class="text-[12px] text-white/85">Menjaga bumi untuk generasi berikutnya</p></div>
                     </article>
                 </div>

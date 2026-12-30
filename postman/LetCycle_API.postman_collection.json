@@ -510,7 +510,7 @@
             "description": "201 Created. ID produk baru disimpan ke {{productId}}.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"/images/produk/dompet-kain.webp\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -604,7 +604,7 @@
             "description": "200 OK. PUT mengirim kolom wajib (nama, kategori, harga).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Dompet Kain Perca V2\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 35000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca V2\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 35000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"/images/produk/dompet-kain.webp\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -850,7 +850,7 @@
             "description": "401",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "raw": "{\n  \"nama\": \"Dompet Kain Perca\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"/images/produk/dompet-kain.webp\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -950,7 +950,7 @@
             "description": "Validasi gagal",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"https://images.unsplash.com/photo-1597484661643-2f5fef640dd1\"\n}",
+              "raw": "{\n  \"nama\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"kategori\": \"aksesoris\",\n  \"label\": \"Upcycle\",\n  \"harga\": 30000,\n  \"deskripsi\": \"Dompet dari kain perca.\",\n  \"gambar\": \"/images/produk/dompet-kain.webp\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1114,7 +1114,7 @@
       ]
     },
     {
-      "name": "5. Supabase (Week 12–13)",
+      "name": "5. Supabase",
       "description": "REST API Supabase (PostgREST). Header wajib: apikey (publishable key). Login dulu (request pertama) agar {{supabase_token}} terisi. POST butuh akun yang sudah Buka Toko. category_id 4 = Hiasan pada seed.sql; sesuaikan bila berbeda.",
       "auth": {
         "type": "bearer",

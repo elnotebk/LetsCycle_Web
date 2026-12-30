@@ -3,7 +3,7 @@ import { ApiDemoService } from "../services/ApiDemoService.js";
 const MAX_BODY_CHARACTERS = 1800;
 
 /**
- * Halaman demo api-test.html (Week 13): menunjukkan origin, CORS, dan JWT.
+ * Halaman demo api-test.html: menunjukkan origin, CORS, dan JWT.
  * Hanya memanggil ApiDemoService; semua data ditulis lewat textContent (aman dari XSS).
  */
 export class ApiTestPage {

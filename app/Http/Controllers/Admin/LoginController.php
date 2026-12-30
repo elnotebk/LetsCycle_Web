@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,8 +15,8 @@ use Illuminate\View\View;
  * Login khusus halaman Kelola Produk (sesi Laravel, guard web).
  *
  * Akun pengguna web kini dikelola Supabase Auth, sehingga login.html tidak lagi
- * membuat sesi Laravel. Admin masuk lewat halaman ini dengan akun di tabel users
- * (contoh: akun demo dari DatabaseSeeder).
+ * membuat sesi Laravel. Hanya akun di tabel users dengan role admin yang diterima
+ * (contoh: akun demo dari UserSeeder).
  */
 class LoginController extends Controller
 {
@@ -26,7 +27,7 @@ class LoginController extends Controller
     /** GET /admin/login */
     public function create(): View|RedirectResponse
     {
-        if (Auth::guard('web')->check()) {
+        if (Auth::guard('web')->user()?->isAdmin()) {
             return redirect()->route('admin.products.index');
         }
 
@@ -54,10 +55,17 @@ class LoginController extends Controller
                 .RateLimiter::availableIn($throttleKey).' detik.');
         }
 
-        if (! Auth::guard('web')->attempt($credentials)) {
+        // Role baru diperiksa setelah password benar, jadi pesannya tidak membocorkan akun orang lain.
+        $message = 'Email atau password salah.';
+        $isAdmin = function (User $user) use (&$message): bool {
+            $message = 'Akun ini bukan akun admin.';
+
+            return $user->isAdmin();
+        };
+        if (! Auth::guard('web')->attemptWhen($credentials, $isAdmin)) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
 
-            return $this->failed('Email atau password salah.');
+            return $this->failed($message);
         }
 
         RateLimiter::clear($throttleKey);

@@ -36,10 +36,10 @@ async function sessionAccessToken() {
 /**
  * Pembungkus fetch() untuk REST API Supabase.
  *
- * Padanan materi Week 13 (Laravel API + fetch di frontend):
+ * Padanan materi (Laravel API + fetch di frontend):
  * - baseUrl                         -> http://localhost:8000/api
  * - header "apikey"                 -> identitas aplikasi (wajib di Supabase, tidak ada di Laravel)
- * - header "Authorization: Bearer"  -> token JWT hasil login (sama seperti JWT Laravel Week 11)
+ * - header "Authorization: Bearer"  -> token JWT hasil login (sama seperti JWT Laravel)
  * - CORS                            -> diatur server Supabase (di Laravel: config/cors.php)
  *
  * Catatan: PostgREST mengembalikan array JSON langsung, bukan { data: [...] } seperti Laravel.

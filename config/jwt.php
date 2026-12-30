@@ -15,7 +15,11 @@ return [
     |
     */
 
-    'secret' => env('JWT_SECRET'),
+    // JWT_SECRET kosong: kunci diturunkan dari APP_KEY (HMAC), jadi tetap rahasia dan berbeda di
+    // tiap pemasangan. Tanpa keduanya, kunci tetap kosong dan token tidak bisa dibuat.
+    'secret' => env('JWT_SECRET') ?: (env('APP_KEY')
+        ? hash_hmac('sha256', 'letcycle-jwt', (string) env('APP_KEY'))
+        : null),
 
     /*
     |--------------------------------------------------------------------------
@@ -108,7 +112,7 @@ return [
     | version 2.5.0 and 2.8.2), set "refresh_iat" to true. With this setting, the refresh
     | window will renew with each subsequent refresh.
     |
-    | The refresh ttl defaults to 2 weeks.
+    | The refresh ttl defaults to 14 days.
     |
     | You can also set this to null, to yield an infinite refresh time.
     | Some may want this instead of never expiring tokens for e.g. a mobile app.

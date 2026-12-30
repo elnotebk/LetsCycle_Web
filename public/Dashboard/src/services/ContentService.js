@@ -41,7 +41,7 @@ export class NewsService {
         return item;
     }
 
-    /** Simpan berita; cover baru diunggah dulu, cover lama dihapus setelah berhasil (Week 12). */
+    /** Simpan berita; cover baru diunggah dulu, cover lama dihapus setelah berhasil. */
     async save(values, coverFile = null, existing = null) {
         const body = { title: values.title, slug: values.slug, excerpt: values.excerpt, content: values.content, status: values.status };
         let uploaded = null;

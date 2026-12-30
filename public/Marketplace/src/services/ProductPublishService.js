@@ -6,7 +6,7 @@ import { ProductService } from "./ProductService.js";
 const BUCKET = STORAGE_BUCKETS.productImages;
 
 /**
- * Menyimpan produk beserta fotonya dengan urutan yang aman (Week 12):
+ * Menyimpan produk beserta fotonya dengan urutan yang aman:
  *   1. unggah file ke Storage          (padanan $request->file('image')->store(...))
  *   2. simpan PATH-nya ke tabel         (padanan Program::create([... 'image' => $path]))
  *   3. bila langkah 2 gagal, file yang sudah terunggah DIHAPUS lagi (rollback, tidak ada file "yatim").

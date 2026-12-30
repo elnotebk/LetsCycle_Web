@@ -41,11 +41,10 @@
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
-            "@php artisan jwt:secret --force",
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --seed --force",
             "npm install",
-            "npm run build:css"
+            "npm run build"
         ],
         "test": [
             "@php artisan config:clear --ansi",

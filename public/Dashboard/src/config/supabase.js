@@ -10,10 +10,10 @@
 export const SUPABASE_URL = "https://plnajhhocslogobtsext.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7M0ksQFuI7ffWeWimGVTKA_agd_uk1p";
 
-/** Paket @supabase/supabase-js v2 versi ES Module dari CDN (tanpa npm/bundler). */
-export const SUPABASE_JS_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+/** Paket @supabase/supabase-js versi ES Module dari CDN (tanpa npm/bundler). Nomor versinya dikunci. */
+export const SUPABASE_JS_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
 
-/** Nama bucket Storage (dipakai pada Fase B / Week 12). */
+/** Nama bucket Storage (dipakai pada Fase B). */
 export const STORAGE_BUCKETS = Object.freeze({
     productImages: "product-images",
     avatars: "avatars",

@@ -115,7 +115,7 @@ export class ApiDemoService {
             token: FAKE_JWT,
         }), (status) => (status === 401
             ? "401: tanda tangan JWT tidak cocok dengan kunci Supabase (kode PGRST301), "
-              + "setara pesan \"Token is invalid.\" di JWT Laravel Week 11."
+              + "setara pesan \"Token is invalid.\" di JWT Laravel."
             : ""));
     }
 

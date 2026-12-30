@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../../assets/css/app.css">
+    <script type="module" src="../../../shared/utils/imageFallback.js"></script>
     <script type="module" src="RegisterPage.js"></script>
 </head>
 
@@ -25,11 +26,13 @@
                 <span>Let<span class="text-lime">Cycle</span></span>
             </a>
             <div class="grid w-full max-w-[500px] grid-cols-[1.4fr_1fr] gap-3 mobile:hidden">
-                <picture class="row-span-2 overflow-hidden rounded-[20px] border-2 border-white/80">
-                    <source srcset="../../assets/dashboard-hero.webp" type="image/webp">
-                    <img class="h-full min-h-[260px] w-full object-cover" src="../../assets/dashboard-gif.gif" alt="">
-                </picture>
-                <img class="h-[130px] w-full rounded-[18px] border border-white/40 object-cover" src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="">
+                <div class="row-span-2 overflow-hidden rounded-[20px] border-2 border-white/80">
+                    <video class="h-full min-h-[260px] w-full object-cover" poster="../../assets/dashboard-hero.webp" autoplay muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true">
+                        <source src="../../assets/dashboard-hero.webm" type="video/webm" media="(prefers-reduced-motion: no-preference)">
+                        <source src="../../assets/dashboard-hero.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+                    </video>
+                </div>
+                <img class="h-[130px] w-full rounded-[18px] border border-white/40 object-cover" src="../../../images/beranda/jaga-bumi.webp" alt="">
                 <div class="grid content-center gap-1 rounded-[18px] border border-white/25 bg-white/10 p-4">
                     <span class="text-[12px] text-white/85">Web dan aplikasi mobile</span>
                     <strong class="font-serif text-[38px] font-normal leading-none">Satu akun</strong>

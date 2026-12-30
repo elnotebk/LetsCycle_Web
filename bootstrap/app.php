@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\RequireJsonBody;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\ApiResponse;
@@ -43,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Semua /api: isi permintaan harus JSON (pengganti token CSRF; lihat RequireJsonBody).
         $middleware->api(append: [RequireJsonBody::class]);
 
+        // Penjaga role untuk /admin (routes/web.php).
+        $middleware->alias(['admin' => EnsureUserIsAdmin::class]);
+
         // Tamu yang membuka halaman admin diarahkan ke halaman login yang sudah ada.
         $middleware->redirectGuestsTo('/admin/login');
 
@@ -55,9 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
             subdomains: false,
         );
 
-        if (filter_var(env('TRUST_PROXY', false), FILTER_VALIDATE_BOOLEAN)) {
-            $middleware->trustProxies(at: '*');
-        }
+        // Proxy yang dipercaya diatur di config/trustedproxy.php (TRUST_PROXY di .env).
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Galat untuk /api/* selalu berupa JSON, tidak pernah halaman HTML atau redirect.

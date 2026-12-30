@@ -16,7 +16,7 @@ const WRITABLE = ["category_id", "name", "sku", "description", "price", "stock",
 /**
  * CRUD produk lewat REST API Supabase (PostgREST) memakai ApiClient, bukan supabase.from().
  *
- * | Laravel API (Week 13)          | Supabase REST                                             |
+ * | Laravel API                      | Supabase REST                                             |
  * | GET    /api/programs           | GET    /rest/v1/products?select=...&order=created_at.desc |
  * | GET    /api/programs/{id}      | GET    /rest/v1/products?id=eq.{id}                       |
  * | POST   /api/programs           | POST   /rest/v1/products  (Prefer: return=representation) |

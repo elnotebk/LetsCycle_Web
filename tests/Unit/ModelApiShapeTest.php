@@ -20,7 +20,7 @@ class ModelApiShapeTest extends TestCase
             'label' => 'Kreatif',
             'rating' => 4.9,
             'ulasan' => 76,
-            'gambar' => 'https://images.unsplash.com/x',
+            'gambar' => '/images/produk/pot-tanaman.webp',
             'gambar_alt' => 'Lampu',
         ]);
 
@@ -33,7 +33,7 @@ class ModelApiShapeTest extends TestCase
             'label' => 'Kreatif',
             'rating' => 4.9,
             'ulasan' => 76,
-            'gambar' => 'https://images.unsplash.com/x',
+            'gambar' => '/images/produk/pot-tanaman.webp',
             'gambarAlt' => 'Lampu',
         ], $product->toApi());
     }

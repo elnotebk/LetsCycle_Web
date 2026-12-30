@@ -78,9 +78,9 @@
     </div>
 
     <div>
-        <label class="{{ $label }}" for="gambar">Gambar (URL) <span class="text-[#B3402E]">*</span></label>
-        <input class="{{ $field }}" id="gambar" name="gambar" type="url" value="{{ old('gambar', $product->gambar) }}" maxlength="2048" required>
-        <p class="{{ $hint }}">Kebijakan keamanan situs hanya menampilkan gambar dari images.unsplash.com.</p>
+        <label class="{{ $label }}" for="gambar">Gambar (path atau URL) <span class="text-[#B3402E]">*</span></label>
+        <input class="{{ $field }}" id="gambar" name="gambar" type="text" value="{{ old('gambar', $product->gambar) }}" maxlength="2048" required>
+        <p class="{{ $hint }}">Contoh: /images/produk/pot-tanaman.webp, atau URL https. Gambar dari situs lain bisa disimpan, tetapi tidak tampil karena kebijakan keamanan situs.</p>
         @error('gambar') <p class="mt-1 text-[12px] font-semibold text-[#B3402E]">{{ $message }}</p> @enderror
     </div>
 

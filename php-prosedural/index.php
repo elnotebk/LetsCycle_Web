@@ -1,6 +1,6 @@
 <?php
 // =====================================================================
-// WEEK 5 - HALAMAN PHP PROSEDURAL (PHP + HTML dalam satu file)
+// HALAMAN PHP PROSEDURAL (PHP + HTML dalam satu file)
 // Menunjukkan: $_GET (pencarian), $_POST (form), $_SESSION (keranjang),
 // perulangan foreach, fungsi, dan output HTML dari PHP.
 // =====================================================================
@@ -34,7 +34,7 @@ $totalItem = array_sum($_SESSION['keranjang'] ?? []);
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>LetCycle - PHP Prosedural (Week 5)</title>
+    <title>LetCycle - PHP Prosedural</title>
     <style>
         body { font-family: sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; color: #263238; }
         h1 { color: #1F5C2E; }

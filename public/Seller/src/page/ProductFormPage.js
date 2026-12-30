@@ -18,7 +18,7 @@ const SIZE_FIELDS = ["length_cm", "width_cm", "height_cm"];
 const kg = (value) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg`;
 
 /**
- * Halaman Tambah / Ubah Produk (Week 12: File Upload & Storage).
+ * Halaman Tambah / Ubah Produk (File Upload & Storage).
  * Alur simpan: validasi -> unggah foto ke bucket product-images -> simpan path ke tabel
  * products & product_images -> bila gagal, foto yang terunggah dihapus lagi.
  */

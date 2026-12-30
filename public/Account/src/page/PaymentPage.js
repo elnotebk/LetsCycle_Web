@@ -10,6 +10,8 @@ import { formatDateTime, rupiah } from "../../../shared/utils/format.js";
 const POLL_MS = 5000;
 const ORDERS_URL = new URL("../../pesanan.html", import.meta.url).href;
 const UNPAID_URL = `${ORDERS_URL}?tab=unpaid`;
+/** Tempat "membayar" QR uji; hanya ditautkan dalam mode uji. */
+const SIMULATOR_URL = "https://simulator.sandbox.midtrans.com/v2/qris/index";
 const MARKETPLACE_URL = new URL("../../../Marketplace/index.html", import.meta.url).href;
 const STEPS = [
     "Buka aplikasi e-wallet atau m-banking yang mendukung QRIS.",
@@ -158,7 +160,10 @@ class PaymentPage {
             copy.addEventListener("click", () => copyText(qrUrl)
                 .then(() => toast.show("Tautan QR disalin. Tempel di Simulator QRIS Midtrans."))
                 .catch(() => toast.show("Tautan belum bisa disalin.", "error")));
-            this.#qrActions.append(copy);
+            const simulator = linkButton("Buka Simulator QRIS", SIMULATOR_URL, "secondary", { size: "sm" });
+            simulator.target = "_blank";
+            simulator.rel = "noopener noreferrer";
+            this.#qrActions.append(copy, simulator);
         }
         window.clearInterval(this.#clock);
         this.#clock = window.setInterval(() => this.#tick(), 1000);

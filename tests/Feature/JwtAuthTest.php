@@ -183,7 +183,7 @@ class JwtAuthTest extends TestCase
     public function test_a_valid_token_reaches_the_controller(): void
     {
         $this->user();
-        Product::create(['nama' => 'Tas', 'kata_kunci' => 'tas', 'kategori' => 'fashion', 'harga' => 1000, 'gambar' => 'https://images.unsplash.com/x']);
+        Product::create(['nama' => 'Tas', 'kata_kunci' => 'tas', 'kategori' => 'fashion', 'harga' => 1000, 'gambar' => '/images/produk/pot-tanaman.webp']);
         $token = $this->token();
 
         $this->api('GET', '/api/v1/products', [], $token)

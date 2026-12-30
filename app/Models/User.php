@@ -15,6 +15,15 @@ class User extends Authenticatable implements JWTSubject
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLE_USER = 'user';
+
+    public const ROLE_ADMIN = 'admin';
+
+    protected $attributes = [
+        'role' => self::ROLE_USER,
+    ];
+
+    /** `role` sengaja tidak ada di sini, supaya tidak bisa diisi lewat input pendaftaran. */
     protected $fillable = [
         'nama',
         'email',
@@ -33,6 +42,12 @@ class User extends Authenticatable implements JWTSubject
             // 'hashed' membuat password otomatis di-hash saat disimpan.
             'password' => 'hashed',
         ];
+    }
+
+    /** Boleh membuka halaman /admin. */
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
     }
 
     /** Isi klaim `sub` pada JWT: id pengguna. */

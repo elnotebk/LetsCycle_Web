@@ -26,7 +26,7 @@ class ProductApiTest extends TestCase
             'harga' => 30000,
             'label' => 'Upcycle',
             'deskripsi' => 'Dompet dari kain perca.',
-            'gambar' => 'https://images.unsplash.com/photo-9',
+            'gambar' => '/images/produk/pot-tanaman.webp',
         ];
     }
 
@@ -40,7 +40,7 @@ class ProductApiTest extends TestCase
             'label' => 'PET',
             'rating' => 4.8,
             'ulasan' => 12,
-            'gambar' => 'https://images.unsplash.com/photo-1',
+            'gambar' => '/images/produk/pot-tanaman.webp',
             'gambar_alt' => 'Tas',
         ]);
     }

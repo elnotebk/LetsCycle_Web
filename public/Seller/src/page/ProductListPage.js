@@ -13,7 +13,7 @@ const PLACEHOLDER = new URL("../../../assets/img/product-placeholder.svg", impor
 const TAB_LABELS = { all: "Semua", active: "Aktif", out_of_stock: "Stok Habis", draft: "Draft", taken_down: "Diturunkan" };
 
 /**
- * Produk Saya (Week 13: READ + DELETE dari UI).
+ * Produk Saya (READ + DELETE dari UI).
  * GET /rest/v1/products?seller_id=eq.<uid> dengan filter status/kategori/pencarian dan paginasi.
  */
 export class ProductListPage {

@@ -43,6 +43,17 @@ class SecurityHeadersTest extends TestCase
         }
     }
 
+    /** Hanya situs sendiri dan GitKarya; X-Frame-Options tidak bisa menyebut situs lain, jadi tidak dikirim. */
+    public function test_only_gitkarya_may_embed_the_site(): void
+    {
+        $this->assertSame(
+            ["'self'", 'https://gitkarya.rajatransform.com', 'https://*.rajatransform.com'],
+            $this->directives()['frame-ancestors'],
+        );
+        $this->get('/admin/login')->assertHeaderMissing('X-Frame-Options');
+        $this->assertStringNotContainsString('X-Frame-Options', file_get_contents(public_path('.htaccess')));
+    }
+
     public function test_invalid_supabase_url_adds_no_source(): void
     {
         config(['services.supabase.url' => 'http://jahat.test; script-src *']);

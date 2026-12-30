@@ -9,7 +9,7 @@ const EMAIL_CONFIRMED_URL = new URL("../page/login.html?confirmed=1", import.met
 /**
  * Semua alur akun lewat Supabase Auth.
  *
- * Pemetaan dari materi Week 11 (JWT di Laravel):
+ * Pemetaan dari materi (JWT di Laravel):
  * | Laravel (tymon/php-open-source-saver jwt-auth) | Supabase                                  |
  * | POST /api/v1/auth/register                     | auth.signUp()                             |
  * | POST /api/v1/auth/login  -> access_token (JWT) | auth.signInWithPassword() -> session      |

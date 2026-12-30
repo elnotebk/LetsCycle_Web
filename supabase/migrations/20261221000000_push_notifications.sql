@@ -1,5 +1,5 @@
 -- =============================================================================
--- LetCycle Mobile — Week 11: Push notification
+-- LetCycle Mobile — Push notification
 -- Jalankan SETELAH setup.sql (web) dan 20261220000000_mobile_additions.sql. Aman dijalankan ulang.
 --
 -- Alur:
@@ -22,7 +22,7 @@
 --   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-push', 'send_push_url');
 --   select vault.create_secret('<string acak panjang>', 'send_push_secret');
 -- dan set secret yang sama di Edge Function: SEND_PUSH_SECRET=<string acak panjang>.
--- Bila secret belum ada, notifikasi tetap tersimpan (hanya push yang dilewati). Lihat docs/week11-push.md.
+-- Bila secret belum ada, notifikasi tetap tersimpan (hanya push yang dilewati). Lihat dokumentasi push di repo mobile.
 -- =============================================================================
 
 
@@ -206,7 +206,7 @@ create trigger notifications_push after insert on public.notifications
 
 
 -- =============================================================================
--- 5. NOTIFIKASI UJI (demo Week 11): melewati jalur yang sama dengan notifikasi sungguhan.
+-- 5. NOTIFIKASI UJI (demo): melewati jalur yang sama dengan notifikasi sungguhan.
 -- Dibatasi 1x per 20 detik per akun.
 -- =============================================================================
 

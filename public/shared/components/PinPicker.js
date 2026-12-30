@@ -4,7 +4,7 @@ const round = (value) => Math.round(value * 1e6) / 1e6;
 
 /**
  * Titik lokasi (tidak wajib) di peta Leaflet + OpenStreetMap. Klik peta atau geser pin untuk menandai;
- * tombol "Tandai di tengah peta" untuk pengguna keyboard. Halaman harus memuat Leaflet dari cdnjs.
+ * tombol "Tandai di tengah peta" untuk pengguna keyboard. Halaman harus memuat Leaflet (assets/vendor/leaflet).
  */
 export class PinPicker {
     #city = null;

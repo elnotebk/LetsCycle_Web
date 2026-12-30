@@ -13,7 +13,7 @@ class AdminLoginTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['email' => 'admin@letcycle.test', 'password' => 'rahasia123']);
+        return User::factory()->admin()->create(['email' => 'admin@letcycle.test', 'password' => 'rahasia123']);
     }
 
     public function test_login_page_is_shown_to_guests(): void

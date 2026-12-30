@@ -4,6 +4,7 @@ node_modules/
 
 # Konfigurasi dan database lokal (tiap komputer punya sendiri)
 .env
+.env.local
 .env.backup
 .env.production
 /database/database.sqlite
@@ -35,3 +36,14 @@ Thumbs.db
 /.idea
 /.nova
 /.zed
+
+# Alat dan hasil build lain (tidak dipakai proyek ini, dicegah agar tidak ikut terlacak)
+.venv/
+__pycache__/
+.next/
+dist/
+build/
+.expo/
+*.apk
+*.aab
+*.ipa

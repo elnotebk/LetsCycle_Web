@@ -6,9 +6,9 @@
 -- Aman dijalankan berulang (idempoten). Salin juga file ini ke repo web agar skema identik.
 --
 -- Isi:
---   1. tps_locations.geofence_radius_m  (Week 10: geofencing)
---   2. deposits + bucket deposit-photos  (Setoran sampah, Week 9)
---   3. push_tokens + RPC register/unregister (Week 11: push notification)
+--   1. tps_locations.geofence_radius_m  (geofencing)
+--   2. deposits + bucket deposit-photos  (setoran sampah)
+--   3. push_tokens + RPC register/unregister (push notification)
 --   4. notifications.data               (tujuan navigasi di aplikasi mobile)
 -- =============================================================================
 
@@ -78,7 +78,7 @@ begin
     end if;
 
     if tg_op = 'UPDATE' and new.status is distinct from old.status then
-        -- Pengguna: dijadwalkan <-> selesai (toggle Week 9) atau membatalkan yang masih dijadwalkan.
+        -- Pengguna: dijadwalkan <-> selesai (toggle) atau membatalkan yang masih dijadwalkan.
         if not public.is_admin() and not (
             (old.status = 'scheduled' and new.status in ('completed', 'cancelled'))
             or (old.status = 'completed' and new.status = 'scheduled')

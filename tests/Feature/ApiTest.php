@@ -25,7 +25,7 @@ class ApiTest extends TestCase
             'label' => 'PET',
             'rating' => 4.8,
             'ulasan' => 12,
-            'gambar' => 'https://images.unsplash.com/photo-1',
+            'gambar' => '/images/produk/pot-tanaman.webp',
             'gambar_alt' => 'Tas',
         ]);
     }
@@ -47,7 +47,7 @@ class ApiTest extends TestCase
                     'label' => 'PET',
                     'rating' => 4.8,
                     'ulasan' => 12,
-                    'gambar' => 'https://images.unsplash.com/photo-1',
+                    'gambar' => '/images/produk/pot-tanaman.webp',
                     'gambarAlt' => 'Tas',
                 ]],
             ]);
@@ -222,7 +222,7 @@ class ApiTest extends TestCase
         $this->get('/')->assertRedirect('/Dashboard/index.html');
         $this->getJson('/api/products')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeaderMissing('X-Frame-Options')
             ->assertHeader('Content-Security-Policy');
     }
 }

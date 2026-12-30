@@ -27,13 +27,11 @@
 <IfModule mod_headers.c>
     # PHP sends these too; drop its copies so API responses don't carry them twice.
     Header onsuccess unset X-Content-Type-Options
-    Header onsuccess unset X-Frame-Options
     Header onsuccess unset Referrer-Policy
     Header onsuccess unset Content-Security-Policy
     Header always set X-Content-Type-Options "nosniff"
-    Header always set X-Frame-Options "DENY"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     # Salinan SecurityHeaders::contentSecurityPolicy() untuk halaman statis; ubah keduanya bersamaan
     # (dijaga tests/Feature/SecurityHeadersTest.php).
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org https://api.sandbox.midtrans.com https://api.midtrans.com https://plnajhhocslogobtsext.supabase.co; connect-src 'self' https://plnajhhocslogobtsext.supabase.co wss://plnajhhocslogobtsext.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://api.sandbox.midtrans.com https://api.midtrans.com https://plnajhhocslogobtsext.supabase.co; connect-src 'self' https://plnajhhocslogobtsext.supabase.co wss://plnajhhocslogobtsext.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://gitkarya.rajatransform.com https://*.rajatransform.com"
 </IfModule>

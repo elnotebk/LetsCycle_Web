@@ -33,6 +33,12 @@ class UserFactory extends Factory
         ];
     }
 
+    /** Pengguna dengan role admin. */
+    public function admin(): static
+    {
+        return $this->state(['role' => User::ROLE_ADMIN]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

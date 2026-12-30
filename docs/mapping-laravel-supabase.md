@@ -1,10 +1,10 @@
 # Pemetaan Laravel → Supabase (LetCycle)
 
-Week 9–11 tetap berjalan di Laravel (`/admin/products`, `/api/v1/*`) sebagai bukti materi.
-Week 12 dan seterusnya memakai Supabase (Auth, PostgREST, Row Level Security, Storage),
+Materi Laravel tetap berjalan (`/admin/products`, `/api/v1/*`) sebagai bukti materi.
+Upload foto dan fitur sesudahnya memakai Supabase (Auth, PostgREST, Row Level Security, Storage),
 backend yang sama dengan aplikasi mobile.
 
-## Week 12 — File Upload & Storage
+## File Upload & Storage
 
 | Laravel (slide) | LetCycle (Supabase) | Berkas |
 |---|---|---|
@@ -17,7 +17,7 @@ backend yang sama dengan aplikasi mobile.
 | `php artisan storage:link` + `asset('storage/'.$path)` | `getPublicUrl(path)` | `StorageService.getPublicUrl()` |
 | `Storage::delete($old)` | `storage.from(bucket).remove([...])` setelah update/hapus berhasil | `ProductPublishService.update()/remove()` |
 
-## Week 13 — CORS & Integrasi API
+## CORS & Integrasi API
 
 | Laravel (slide) | LetCycle (Supabase) |
 |---|---|
@@ -32,7 +32,7 @@ backend yang sama dengan aplikasi mobile.
 | `config/cors.php` `allowed_origins` | CORS dikelola Supabase; dibuktikan di `api-test.html` |
 | Respons 401 / 403 / 404 / 422 | `ApiClient.toError()` → pesan Bahasa Indonesia; pesan RPC (`P0001`) diteruskan apa adanya |
 
-## Week 11 (lanjutan) — Auth, Role, Proteksi
+## Auth, Role, Proteksi
 
 | Laravel | LetCycle (Supabase) |
 |---|---|

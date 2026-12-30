@@ -19,7 +19,7 @@ class AdminProductTest extends TestCase
             'kategori' => 'Aksesoris',
             'harga' => 30000,
             'label' => 'Upcycle',
-            'gambar' => 'https://images.unsplash.com/photo-9',
+            'gambar' => '/images/produk/pot-tanaman.webp',
         ];
     }
 
@@ -34,7 +34,7 @@ class AdminProductTest extends TestCase
     {
         Product::create($this->validData() + ['kata_kunci' => 'dompet']);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get('/admin/products')
             ->assertOk()
             ->assertSee('Dompet Kain Perca')
@@ -44,7 +44,7 @@ class AdminProductTest extends TestCase
 
     public function test_create_stores_a_product_and_the_marketplace_api_shows_it(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get('/admin/products/create')->assertOk();
 
         $this->post('/admin/products', $this->validData())
@@ -63,7 +63,7 @@ class AdminProductTest extends TestCase
 
     public function test_validation_rejects_missing_name_category_and_bad_price(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
 
         $this->from('/admin/products/create')
             ->post('/admin/products', ['nama' => '', 'kategori' => '', 'harga' => '-5', 'gambar' => 'bukan-url'])
@@ -78,7 +78,7 @@ class AdminProductTest extends TestCase
 
     public function test_form_shows_indonesian_errors_under_fields_and_keeps_old_input(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
 
         $this->from('/admin/products/create')
             ->post('/admin/products', $this->validData(['nama' => str_repeat('a', 101), 'harga' => 12345, 'kategori' => '']))
@@ -94,7 +94,7 @@ class AdminProductTest extends TestCase
     public function test_edit_and_update_change_the_product(): void
     {
         $product = Product::create($this->validData() + ['kata_kunci' => 'dompet']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
 
         $this->get("/admin/products/{$product->id}/edit")->assertOk()->assertSee('Dompet Kain Perca');
         $this->put("/admin/products/{$product->id}", $this->validData(['nama' => 'Dompet Baru', 'harga' => 35000]))
@@ -109,7 +109,7 @@ class AdminProductTest extends TestCase
     public function test_destroy_deletes_the_product(): void
     {
         $product = Product::create($this->validData() + ['kata_kunci' => 'dompet']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
 
         $this->delete("/admin/products/{$product->id}")
             ->assertRedirect('/admin/products')
@@ -117,5 +117,18 @@ class AdminProductTest extends TestCase
 
         $this->assertDatabaseMissing('products', ['id' => $product->id]);
         $this->getJson('/api/products')->assertJsonCount(0, 'products');
+    }
+
+    public function test_image_accepts_a_local_path_or_an_https_url_only(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach (['/images/produk/pot-tanaman.webp', 'https://contoh.test/foto.jpg?w=700'] as $gambar) {
+            $this->post('/admin/products', $this->validData(['gambar' => $gambar]))->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('products', ['gambar' => $gambar]);
+        }
+        foreach (['http://contoh.test/foto.jpg', 'javascript:alert(1)', '//contoh.test/foto.jpg', '/images/../.env', '/admin/products', '/images/skrip.php', 'https://'] as $gambar) {
+            $this->post('/admin/products', $this->validData(['gambar' => $gambar]))->assertSessionHasErrors('gambar');
+        }
     }
 }
