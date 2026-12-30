@@ -1,5 +1,5 @@
 import { CourierService } from "../../../Dashboard/src/services/CourierService.js";
-import { NotificationService } from "../../../Dashboard/src/services/SellerService.js";
+import { NOTIFICATIONS_READ, NotificationService } from "../../../Dashboard/src/services/SellerService.js";
 import { toast } from "../../../shared/components/ToastComponent.js";
 import { PageKit } from "../../../shared/layout/PageKit.js";
 import { button, el, icon } from "../../../shared/utils/dom.js";
@@ -22,11 +22,11 @@ class NotificationsPage {
             try {
                 await this.#notifications.markAllRead();
                 toast.show("Semua notifikasi ditandai dibaca.");
-                await this.#load();
             } catch (error) {
                 await this.#kit.fail(error);
             }
         });
+        window.addEventListener(NOTIFICATIONS_READ, () => this.#load()); // dari tombol ini atau dari lonceng
         this.#kit.actions.append(markAll);
         this.#kit.body.append(PageKit.tabs([{ key: "all", label: "Semua" }, { key: "unread", label: "Belum dibaca" }], "all", (key) => {
             this.#filter = key;

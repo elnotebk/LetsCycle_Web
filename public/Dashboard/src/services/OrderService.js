@@ -59,6 +59,34 @@ export class OrderService {
         return this.#toOrders(await this.#api.get("orders", { query }));
     }
 
+    /** Jumlah pesanan pembeli ini yang sedang dikirim (keterangan di menu profil). */
+    async shippedCount(userId) {
+        const rows = await this.#api.get("orders", { query: { select: "id", buyer_id: `eq.${userId}`, status: "eq.shipped" } });
+        return rows.length;
+    }
+
+    /** Jumlah pesanan toko yang sudah dibayar dan perlu diproses (angka di menu samping). */
+    async incomingCount(sellerId) {
+        const rows = await this.#api.get("orders", { query: { select: "id", seller_id: `eq.${sellerId}`, status: `in.(${SELLER_TABS.paid.join(",")})` } });
+        return rows.length;
+    }
+
+    /** Jumlah per tab Pesanan Saya, ditambah review = pesanan selesai yang masih punya produk belum dinilai. */
+    async buyerCounts(userId) {
+        const rows = await this.#api.get("orders", {
+            query: { select: "status,order_items(product_id),reviews(product_id)", buyer_id: `eq.${userId}`, status: "neq.cancelled" },
+        });
+        const counts = {};
+        for (const [tab, statuses] of Object.entries(BUYER_TABS)) {
+            if (statuses) counts[tab] = rows.filter((row) => statuses.includes(row.status)).length;
+        }
+        counts.review = rows.filter((row) => {
+            const reviewed = new Set((row.reviews ?? []).map((review) => review.product_id));
+            return row.status === "completed" && (row.order_items ?? []).some((item) => item.product_id && !reviewed.has(item.product_id));
+        }).length;
+        return counts;
+    }
+
     /** Satu pesanan milik pembeli ini, atau null bila tidak ada / bukan miliknya. */
     async findForBuyer(id, userId) {
         const rows = await this.#api.get("orders", { query: { select: ORDER_SELECT, id: `eq.${orderId(id)}`, buyer_id: `eq.${userId}` } });

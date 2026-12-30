@@ -15,7 +15,9 @@ class UsersPage {
     #kit = new PageKit();
     #admin = new AdminService();
     #list = el("div");
-    #search = "";
+    /** ?q= datang dari kotak cari di header admin. */
+    #search = (new URLSearchParams(window.location.search).get("q") ?? "").trim().slice(0, 60);
+    #request = 0;
 
     async init() {
         if (!(await this.#kit.start({ access: "admin", active: "users" }))) return;
@@ -23,15 +25,23 @@ class UsersPage {
         tools.append(searchBox("Cari nama, username, atau email", (value) => {
             this.#search = value;
             this.#load();
-        }));
+        }, this.#search));
+        const headerSearch = document.getElementById("site-search");
+        if (headerSearch) headerSearch.value = this.#search;
         this.#kit.body.append(tools, el("p", "lc-hint", "Role diubah lewat SQL (app_metadata.role); halaman ini hanya menampilkannya."), this.#list);
         await this.#load();
     }
 
     async #load() {
+        const request = ++this.#request; // jawaban pencarian lama yang terlambat diabaikan
         this.#list.replaceChildren(PageKit.loading(2));
         try {
             const users = await this.#admin.listUsers(this.#search);
+            if (request !== this.#request) return;
+            if (!users.length) {
+                this.#list.replaceChildren(PageKit.empty("Pengguna tidak ditemukan.", "Coba nama, username, atau email lain."));
+                return;
+            }
             this.#list.replaceChildren(dataTable(["Pengguna", "Role", "Toko", "Status", "Bergabung", "Aksi"], users.map((user) => [
                 twoLine(`${user.full_name} (@${user.username ?? "-"})`, user.email),
                 StatusChip.create(user.role, ROLE),
@@ -45,7 +55,7 @@ class UsersPage {
             ])));
         } catch (error) {
             if (await this.#kit.guard.handleApiError(error)) return;
-            this.#list.replaceChildren(PageKit.error(error.message, () => this.#load()));
+            if (request === this.#request) this.#list.replaceChildren(PageKit.error(error.message, () => this.#load()));
         }
     }
 

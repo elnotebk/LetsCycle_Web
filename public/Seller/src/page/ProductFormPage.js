@@ -51,7 +51,7 @@ export class ProductFormPage {
         try {
             this.#user = await this.#guard.requireActiveShop(); // hanya penjual dengan toko aktif
             if (!this.#user) return;
-            await new AccountSidebar().render(this.#user, { section: "shop", active: this.#mode === "edit" ? "products" : "add-product" });
+            await new AccountSidebar().render(this.#user, { section: "shop", active: "products" });
             await this.#fillCategories();
             if (this.#mode === "edit" && !(await this.#loadProduct())) return;
         } catch (error) {

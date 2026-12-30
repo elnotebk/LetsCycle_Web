@@ -8,6 +8,7 @@ import { toast } from "../../../shared/components/ToastComponent.js";
 import { PageKit } from "../../../shared/layout/PageKit.js";
 import { button, el, icon, linkButton } from "../../../shared/utils/dom.js";
 import { formatDate, formatDateTime, rupiah } from "../../../shared/utils/format.js";
+import { receiveOrder } from "./receiveOrder.js";
 
 const TABS = [
     { key: "all", label: "Semua" }, { key: "unpaid", label: "Belum Bayar" }, { key: "packed", label: "Dikemas" },
@@ -155,7 +156,7 @@ class OrdersPage {
                 break;
             case "shipped":
                 group.append(linkButton("Lacak Pesanan", TRACK_URL(order.id), "primary", { icon: "truck" }));
-                add("Pesanan Diterima", "secondary", (o) => this.#complete(o));
+                add("Pesanan Diterima", "secondary", (o) => receiveOrder(this.#orders, o));
                 break;
             case "completed":
                 if (order.items.some((item) => item.productId && !order.reviewedProductIds.has(item.productId))) add("Nilai", "primary", (o) => this.#review(o), "star");
@@ -188,14 +189,6 @@ class OrdersPage {
         if (!ok) return false;
         await this.#orders.cancel(order.id);
         toast.show("Pesanan dibatalkan.");
-        return true;
-    }
-
-    async #complete(order) {
-        const ok = await ConfirmDialog.open({ title: "Pesanan sudah diterima?", message: "Dana akan diteruskan ke penjual. Pastikan barang sudah kamu terima dengan baik.", confirmLabel: "Ya, sudah diterima", danger: false });
-        if (!ok) return false;
-        await this.#orders.complete(order.id);
-        toast.show("Terima kasih! Jangan lupa beri penilaian.");
         return true;
     }
 

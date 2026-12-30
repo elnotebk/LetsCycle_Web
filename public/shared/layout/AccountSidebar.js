@@ -1,7 +1,10 @@
 import { STORAGE_BUCKETS } from "../../Dashboard/src/config/supabase.js";
 import { CourierService } from "../../Dashboard/src/services/CourierService.js";
+import { OrderService } from "../../Dashboard/src/services/OrderService.js";
+import { NOTIFICATIONS_READ, NotificationService } from "../../Dashboard/src/services/SellerService.js";
 import { StorageService } from "../../Dashboard/src/services/StorageService.js";
-import { el, icon } from "../utils/dom.js";
+import { el } from "../utils/dom.js";
+import { NARROW, foldable, menuLink, redraw } from "./sideMenu.js";
 
 const page = (path) => new URL(path, import.meta.url).href;
 
@@ -19,21 +22,29 @@ export const MENUS = {
         { key: "summary", label: "Ringkasan", href: page("../../Seller/ringkasan.html"), icon: "grid" },
         { key: "incoming", label: "Pesanan Masuk", href: page("../../Seller/pesanan-masuk.html"), icon: "clipboard" },
         { key: "products", label: "Produk Saya", href: page("../../Seller/produk.html"), icon: "box" },
-        { key: "add-product", label: "Tambah Produk", href: page("../../Seller/tambah-produk.html"), icon: "plus" },
         { key: "balance", label: "Saldo dan Penarikan", href: page("../../Seller/saldo.html"), icon: "wallet" },
         { key: "reviews", label: "Ulasan Pembeli", href: page("../../Seller/ulasan.html"), icon: "star" },
-        { key: "settings", label: "Pengaturan Toko", href: page("../../Seller/pengaturan.html"), icon: "settings" },
+        { key: "settings", label: "Pengaturan Toko", href: page("../../Seller/pengaturan.html"), icon: "sliders" },
     ],
 };
 /** Hanya untuk kurir aktif selama pembayaran masih mode uji (lihat CourierService.access). */
 const COURIER_ITEM = { key: "courier", label: "Mode Kurir (Uji)", href: page("../../Kurir/index.html"), icon: "truck" };
 const OPEN_SHOP_URL = page("../../Seller/buka-toko.html");
 
+/** Satu halaman = satu menu samping, walau digambar ulang oleh beberapa pemanggil. */
+const state = { user: null, avatarUrl: null, section: null, active: "", open: {}, badges: {}, courier: false, extras: null, draw: () => {} };
+NARROW.addEventListener("change", () => state.draw());
+window.addEventListener(NOTIFICATIONS_READ, () => {
+    state.badges.notifications = 0;
+    state.draw();
+});
+
 /**
  * Sidebar halaman akun (280px). Tidak ada "mode": setiap pengguna punya kartu Akun;
- * kartu "Toko Saya" hanya muncul setelah toko didaftarkan (profiles.shop_active = true),
+ * kartu toko hanya muncul setelah toko didaftarkan (profiles.shop_active = true),
  * selain itu tampil kartu promo "Buka Toko".
- * Di layar <=900px sidebar pindah ke atas dan menunya menjadi pill yang bisa digeser.
+ * Kedua kartu bisa dilipat sendiri-sendiri; kelompok halaman yang sedang dibuka otomatis terbuka.
+ * Di layar <=900px sidebar pindah ke atas dan menunya menjadi pil yang bisa digeser.
  */
 export class AccountSidebar {
     #root;
@@ -46,76 +57,72 @@ export class AccountSidebar {
 
     /**
      * @param {{ section?: "account"|"shop", active?: string, badges?: Record<string, number> }} options
-     * badges memakai kunci menu, mis. { incoming: 4, notifications: 2 }.
+     * badges memakai kunci menu, mis. { incoming: 4 }. Yang tidak diberikan diambil sendiri.
      */
     async render(user, { section = "account", active = "", badges = {} } = {}) {
         if (!this.#root) return;
         const avatarUrl = await this.#storage.getPublicUrl(STORAGE_BUCKETS.avatars, user.avatarPath).catch(() => null);
+        if (state.section !== section) state.open[section] = true;
+        Object.assign(state, { user, avatarUrl, section, active, draw: () => this.#draw() });
+        Object.assign(state.badges, badges);
+        this.#draw();
+        state.extras ??= this.#loadExtras(user);
+    }
 
-        const accountCard = el("div", "lc-card grid gap-3 p-4");
-        const accountActive = section === "account" ? active : "";
-        const accountMenu = this.#menu(MENUS.account, accountActive, badges, "Menu akun");
-        accountCard.append(this.#accountIdentity(user, avatarUrl), this.#label("Akun Saya"), accountMenu);
-        const cards = [accountCard];
+    /** Angka dan menu kurir menyusul tanpa menahan halaman; yang gagal dimuat tidak ditampilkan. */
+    async #loadExtras(user) {
+        const [unread, incoming, courier] = await Promise.allSettled([
+            new NotificationService().unreadCount(),
+            user.shopActive ? new OrderService().incomingCount(user.id) : 0,
+            new CourierService().access(),
+        ]);
+        state.badges.notifications ??= unread.value;
+        state.badges.incoming ??= incoming.value; // angka dari halaman (lebih baru) tidak ditimpa
+        state.courier = courier.value?.allowed === true;
+        state.draw();
+    }
 
+    #draw() {
+        const { user, avatarUrl, section, active } = state;
+        const avatar = avatarUrl
+            ? el("img", "h-11 w-11 shrink-0 rounded-full object-cover", "", { src: avatarUrl, alt: "" })
+            : el("span", "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teal text-[14px] font-bold text-white", user.initials, { "aria-hidden": "true" });
+        const cards = [this.#card({
+            key: "account", name: user.nama, subtitle: "Akun Saya", label: "Menu akun", picture: avatar,
+            items: state.courier ? [...MENUS.account, COURIER_ITEM] : MENUS.account, active: section === "account" ? active : "",
+        })];
         if (user.shopActive) {
-            const shopCard = el("div", "lc-card grid gap-3 p-4");
-            shopCard.append(this.#shopIdentity(user), this.#label("Kelola Toko"),
-                this.#menu(MENUS.shop, section === "shop" ? active : "", badges, "Menu toko"));
-            cards.push(shopCard);
+            const initials = (user.shopName ?? "Toko").trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join("").toUpperCase();
+            const badge = el("span", "grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-teal text-[14px] font-bold text-white", initials, { "aria-hidden": "true" });
+            cards.push(this.#card({
+                key: "shop", name: user.shopName ?? "Toko Saya", subtitle: "Kelola Toko", label: "Menu toko", picture: badge,
+                items: MENUS.shop, active: section === "shop" ? active : "",
+            }));
         } else {
             cards.push(this.#openShopPromo());
         }
-        this.#root.replaceChildren(...cards);
-        // Menyusul tanpa menahan halaman; gagal diperiksa = menu tidak ditampilkan.
-        new CourierService().access()
-            .then(({ allowed }) => allowed && accountMenu.append(this.#link(COURIER_ITEM, accountActive, badges)))
-            .catch(() => {});
+        redraw(this.#root, cards);
     }
 
-    #accountIdentity(user, avatarUrl) {
-        const wrapper = el("div", "flex items-center gap-3");
-        const avatar = avatarUrl
-            ? el("img", "h-12 w-12 shrink-0 rounded-full object-cover", "", { src: avatarUrl, alt: "" })
-            : el("span", "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#E8F0E2] text-[15px] font-bold text-teal", user.initials, { "aria-hidden": "true" });
-        const text = el("div", "min-w-0");
-        const edit = el("a", "inline-flex min-h-[28px] items-center gap-1 text-[12px] font-semibold text-[#5B6661] hover:text-[#2F6A38]", "", { href: MENUS.account[0].href });
-        edit.append(icon("pen", "h-3.5 w-3.5"), document.createTextNode("Ubah Profil"));
-        text.append(el("strong", "block truncate text-[15px] text-ink", user.displayName), edit);
-        wrapper.append(avatar, text);
-        return wrapper;
-    }
+    #card({ key, name, subtitle, label, picture, items, active }) {
+        const card = el("div", "lc-card min-w-0 p-3 tablet:p-4");
+        const navId = `menu-${key}`;
+        const text = el("span", "min-w-0 flex-1 leading-[1.35]");
+        text.append(el("strong", "block truncate text-[15px] text-ink", name), el("span", "block text-[12px] font-semibold text-[#2F6A38]", subtitle));
 
-    #shopIdentity(user) {
-        const wrapper = el("div", "flex items-center gap-3");
-        const badge = el("span", "grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-teal text-white");
-        badge.append(icon("shop", "h-6 w-6"));
-        const text = el("div", "min-w-0");
-        const status = el("span", "inline-flex items-center gap-1 text-[12px] font-semibold text-[#2F6A38]");
-        status.append(icon("check", "h-3.5 w-3.5"), document.createTextNode("Toko aktif"));
-        text.append(el("strong", "block truncate text-[15px] text-ink", user.shopName ?? "Toko Saya"), status);
-        wrapper.append(badge, text);
-        return wrapper;
-    }
+        const nav = el("nav", "grid gap-1 pt-3 tablet:-mx-1 tablet:flex tablet:overflow-x-auto tablet:px-1 tablet:pb-1", "", { id: navId, "aria-label": label });
+        nav.append(...items.map((item) => menuLink(item, { active, count: state.badges[item.key] })));
 
-    #label(text) {
-        return el("p", "px-1 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#5B6661] tablet:hidden", text);
-    }
+        if (NARROW.matches) {
+            const head = el("div", "flex min-w-0 items-center gap-3");
+            head.append(picture, text);
+            card.append(head, nav);
+            return card;
+        }
 
-    #menu(items, active, badges, label) {
-        const nav = el("nav", "grid gap-1 tablet:-mx-1 tablet:flex tablet:overflow-x-auto tablet:px-1 tablet:pb-1", "", { "aria-label": label });
-        nav.append(...items.map((item) => this.#link(item, active, badges)));
-        return nav;
-    }
-
-    #link(item, active, badges) {
-        const isActive = item.key === active;
-        const link = el("a", `flex min-h-[44px] items-center gap-3 rounded-[12px] border-l-[3px] px-3 text-[14px] font-semibold tablet:shrink-0 tablet:whitespace-nowrap tablet:rounded-full tablet:border tablet:px-4 ${isActive
-            ? "border-primary bg-[#E8F0E2] text-[#2F6A38] tablet:border-[#C9D8C2]"
-            : "border-transparent text-ink hover:bg-[#F5F7F2] tablet:border-[#E1E8DC] tablet:bg-white"}`, "", { href: item.href, "aria-current": isActive ? "page" : null });
-        link.append(icon(item.icon), el("span", "flex-1", item.label));
-        if (badges[item.key]) link.append(el("span", "lc-badge bg-[#C0392B]", String(badges[item.key]), { "aria-label": `${badges[item.key]} baru` }));
-        return link;
+        const total = items.reduce((sum, item) => sum + (state.badges[item.key] || 0), 0);
+        card.append(...foldable({ key, open: state.open, heading: [picture, text], nav, total, className: "p-1.5" }));
+        return card;
     }
 
     #openShopPromo() {

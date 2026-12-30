@@ -59,7 +59,6 @@ export class AdminService {
             activeProducts: activeProducts.length,
             ordersThisMonth: orders.length,
             gmvThisMonth: valid.reduce((sum, order) => sum + order.total, 0),
-            pendingReturns: orders.filter((order) => order.status === "return_requested").length,
         };
     }
 }

@@ -13,6 +13,11 @@ export const SHIPMENT_STATUS = Object.freeze({
     external: { label: "Dikirim ekspedisi", tone: "teal" },
 });
 
+/** Posisi truk (%) di garis perjalanan: gambaran tahap pengiriman, bukan lokasi GPS. */
+export const TRUCK_PROGRESS = Object.freeze({
+    ready: 0, assigned: 8, picked_up: 15, in_transit: 60, out_for_delivery: 85, delivered: 100, failed: 85,
+});
+
 const COLUMNS = "id,kind,tracking_number,status,courier_name,external_courier,external_tracking,"
     + "origin_city_code,destination_city_code,current_city_code,estimated_arrival,delivered_at";
 
@@ -27,7 +32,24 @@ export class ShipmentService {
     /** Pengiriman satu pesanan, atau null bila paket belum disiapkan. */
     async forOrder(orderId) {
         const [row] = await this.#api.get("shipments", { query: { select: COLUMNS, order_id: `eq.${orderId}` } });
+        return row ? ShipmentService.#toShipment(row) : null;
+    }
+
+    /** Pengiriman toko ini yang belum sampai dan paling baru berubah, beserta barangnya; null bila tidak ada. */
+    async latestForSeller(sellerId) {
+        const [row] = await this.#api.get("shipments", {
+            query: {
+                select: `${COLUMNS},order_id,orders!inner(seller_id,status,order_items(name_snapshot,qty))`,
+                "orders.seller_id": `eq.${sellerId}`, "orders.status": "in.(packed,shipped)",
+                status: "neq.delivered", order: "updated_at.desc", limit: 1,
+            },
+        });
         if (!row) return null;
+        const items = (row.orders?.order_items ?? []).map((item) => ({ name: item.name_snapshot, qty: item.qty }));
+        return { ...ShipmentService.#toShipment(row), orderId: row.order_id, items };
+    }
+
+    static #toShipment(row) {
         const external = row.kind === "external";
         return {
             id: row.id,

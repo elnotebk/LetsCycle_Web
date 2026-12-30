@@ -1,6 +1,5 @@
 import { AuthGuard } from "../../Dashboard/src/services/AuthGuard.js";
 import { AdminFinanceService } from "../../Dashboard/src/services/AdminFinanceService.js";
-import { NotificationService } from "../../Dashboard/src/services/SellerService.js";
 import { toast } from "../components/ToastComponent.js";
 import { el, revealPage, showGuardError } from "../utils/dom.js";
 import { AccountSidebar } from "./AccountSidebar.js";
@@ -30,13 +29,10 @@ export class PageKit {
 
             this.#sidebar = { access, section, active };
             if (access === "admin") {
-                const waiting = await new AdminFinanceService().waitingWithdrawals().catch(() => 0);
-                if (waiting) this.#badges.withdrawals = waiting;
+                await this.refreshAdminCounts();
             } else {
-                const unread = await new NotificationService().unreadCount().catch(() => 0);
-                if (unread) this.#badges.notifications = unread;
+                await this.refreshSidebar();
             }
-            await this.refreshSidebar();
         } catch (error) {
             if (await this.guard.handleApiError(error)) return false;
             showGuardError(error.message);
@@ -53,6 +49,13 @@ export class PageKit {
         const { access, section, active } = this.#sidebar;
         if (access === "admin") new AdminSidebar().render(this.user, { active, badges: this.#badges });
         else await new AccountSidebar().render(this.user, { section, active, badges: this.#badges });
+    }
+
+    /** Jumlah penarikan dan sengketa yang menunggu, sama di semua halaman admin; yang gagal dibaca tidak ditampilkan. */
+    async refreshAdminCounts() {
+        const finance = new AdminFinanceService();
+        const [withdrawals, orders] = await Promise.all([finance.waitingWithdrawals().catch(() => 0), finance.waitingReturns().catch(() => 0)]);
+        await this.refreshSidebar({ withdrawals, orders });
     }
 
     get body() {
@@ -72,6 +75,18 @@ export class PageKit {
     async fail(error) {
         if (await this.guard.handleApiError(error)) return;
         toast.show(error?.message ?? "Terjadi kesalahan.", "error");
+    }
+
+    /** Satu bagian halaman yang dimuat sendiri: kerangka, lalu isi, atau galat + Coba lagi. */
+    async section(box, load, render) {
+        box.replaceChildren(PageKit.loading(1));
+        try {
+            const content = render(await load());
+            box.replaceChildren(...[content].flat().filter(Boolean));
+        } catch (error) {
+            if (await this.guard.handleApiError(error)) return;
+            box.replaceChildren(PageKit.error(error.message, () => this.section(box, load, render)));
+        }
     }
 
     /** Kotak status untuk daftar: memuat (kerangka), kosong, atau galat + Coba lagi. */

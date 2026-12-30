@@ -1,3 +1,4 @@
+import { menuClosed, menuOpened } from "../../../shared/layout/navMenus.js";
 import { el, icon } from "../../../shared/utils/dom.js";
 import { ProductService } from "../services/ProductService.js";
 
@@ -49,8 +50,15 @@ export class ProductSearch {
             else this.#timer = window.setTimeout(() => this.#search(), DELAY_MS);
         });
         this.#form.addEventListener("keydown", (event) => this.#onKey(event));
-        // Klik di luar menyusutkan kolom. Memakai click (bukan focusout) supaya menu tidak bergeser sebelum kliknya selesai.
-        document.addEventListener("click", ({ target }) => this.#isOpen && !this.#form.contains(target) && !trigger.contains(target) && this.close({ refocus: false }));
+    }
+
+    // Dipakai navMenus: klik di luar, Escape, atau Tab keluar menyusutkan kolom kembali menjadi ikon.
+    get trigger() {
+        return this.#trigger;
+    }
+
+    contains(node) {
+        return this.#form.contains(node) || this.#trigger.contains(node);
     }
 
     get #isOpen() {
@@ -58,6 +66,7 @@ export class ProductSearch {
     }
 
     open() {
+        menuOpened(this);
         this.#form.getBoundingClientRect(); // ukuran awal dihitung dulu supaya pembukaan pertama ikut beranimasi
         this.#header.classList.add("is-searching");
         this.#trigger.setAttribute("aria-expanded", "true");
@@ -67,6 +76,7 @@ export class ProductSearch {
 
     close({ refocus = true } = {}) {
         if (!this.#isOpen) return;
+        menuClosed(this);
         window.clearTimeout(this.#timer);
         this.#request++;
         this.#panel.hidden = true;
@@ -108,14 +118,9 @@ export class ProductSearch {
         return row;
     }
 
-    /** Panah atas/bawah berpindah antara kolom cari dan hasil; Esc atau Tab keluar menutup. */
+    /** Panah atas/bawah berpindah antara kolom cari dan hasil. */
     #onKey(event) {
-        if (event.key === "Escape") {
-            event.stopPropagation();
-            this.close();
-        } else if (event.key === "Tab") {
-            window.setTimeout(() => !this.#form.contains(document.activeElement) && this.close({ refocus: false }));
-        } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             const stops = [this.#input, ...this.#results.querySelectorAll("a")];
             const next = stops.indexOf(document.activeElement) + (event.key === "ArrowDown" ? 1 : -1);
             if (!stops.includes(document.activeElement)) return;

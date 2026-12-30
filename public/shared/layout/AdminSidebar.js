@@ -1,34 +1,46 @@
 import { AuthService } from "../../Dashboard/src/services/AuthService.js";
 import { Flash } from "../components/Flash.js";
 import { el, icon } from "../utils/dom.js";
+import { NARROW, foldable, menuLink, redraw } from "./sideMenu.js";
 
 const page = (path) => new URL(path, import.meta.url).href;
 
-/** Menu panel admin per kelompok. */
-export const ADMIN_MENU = [
-    { group: "Pemantauan", items: [
-        { key: "home", label: "Statistik", href: page("../../AdminPanel/index.html"), icon: "chart" },
-        { key: "reports", label: "Laporan", href: page("../../AdminPanel/laporan.html"), icon: "file" },
-        { key: "logs", label: "Log Aktivitas", href: page("../../AdminPanel/log.html"), icon: "list" },
+const admin = (file) => page(`../../AdminPanel/${file}.html`);
+
+const HOME = { key: "home", label: "Beranda admin", href: admin("index"), icon: "grid" };
+/** Menu panel admin per kelompok (13 halaman bersama Beranda admin). */
+const GROUPS = [
+    { key: "finance", group: "Keuangan & Pengiriman", items: [
+        { key: "withdrawals", label: "Penarikan", href: admin("penarikan"), icon: "wallet" },
+        { key: "revenue", label: "Pendapatan", href: admin("pendapatan"), icon: "chart" },
+        { key: "fees", label: "Tarif & Biaya", href: admin("tarif"), icon: "tag" },
+        { key: "couriers", label: "Kurir", href: admin("kurir"), icon: "truck" },
     ] },
-    { group: "Moderasi", items: [
-        { key: "users", label: "Kelola Pengguna", href: page("../../AdminPanel/pengguna.html"), icon: "users" },
-        { key: "products", label: "Moderasi Produk", href: page("../../AdminPanel/produk.html"), icon: "box" },
-        { key: "orders", label: "Pesanan & Sengketa", href: page("../../AdminPanel/pesanan.html"), icon: "clipboard" },
+    { key: "moderation", group: "Moderasi", items: [
+        { key: "users", label: "Kelola Pengguna", href: admin("pengguna"), icon: "users" },
+        { key: "products", label: "Moderasi Produk", href: admin("produk"), icon: "box" },
+        { key: "orders", label: "Pesanan & Sengketa", href: admin("pesanan"), icon: "clipboard" },
     ] },
-    { group: "Keuangan & Pengiriman", items: [
-        { key: "withdrawals", label: "Penarikan", href: page("../../AdminPanel/penarikan.html"), icon: "wallet" },
-        { key: "revenue", label: "Pendapatan", href: page("../../AdminPanel/pendapatan.html"), icon: "chart" },
-        { key: "fees", label: "Tarif & Biaya", href: page("../../AdminPanel/tarif.html"), icon: "tag" },
-        { key: "couriers", label: "Kurir", href: page("../../AdminPanel/kurir.html"), icon: "truck" },
+    { key: "content", group: "Konten", items: [
+        { key: "news", label: "Berita Lingkungan", href: admin("berita"), icon: "news" },
+        { key: "tps", label: "Lokasi TPS", href: admin("tps"), icon: "pin" },
+        { key: "categories", label: "Kategori & Harga", href: admin("kategori"), icon: "tag" },
     ] },
-    { group: "Konten", items: [
-        { key: "news", label: "Berita Lingkungan", href: page("../../AdminPanel/berita.html"), icon: "news" },
-        { key: "tps", label: "Lokasi TPS", href: page("../../AdminPanel/tps.html"), icon: "pin" },
-        { key: "categories", label: "Kategori & Harga", href: page("../../AdminPanel/kategori.html"), icon: "tag" },
+    { key: "reports", group: "Laporan & Log", items: [
+        { key: "reports", label: "Laporan", href: admin("laporan"), icon: "file" },
+        { key: "logs", label: "Log Aktivitas", href: admin("log"), icon: "list" },
     ] },
 ];
 
+/** Pilihan buka/tutup bertahan walau menu digambar ulang (mis. saat angkanya berubah). */
+const state = { open: null, draw: () => {} };
+NARROW.addEventListener("change", () => state.draw());
+
+/**
+ * Menu samping admin. Kelompok halaman yang dibuka otomatis terbuka; di Beranda admin,
+ * kelompok yang punya antrean kerja (keuangan dan moderasi) yang terbuka.
+ * Di layar <=900px menjadi baris pil yang bisa digeser.
+ */
 export class AdminSidebar {
     #root;
 
@@ -38,28 +50,50 @@ export class AdminSidebar {
 
     render(user, { active, badges = {} }) {
         if (!this.#root) return;
-        const card = el("div", "lc-card grid gap-4 p-4");
-        const head = el("div", "flex items-center gap-3");
-        const badge = el("span", "grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-[#3F3A8C] text-white");
-        badge.append(icon("shield", "h-6 w-6"));
-        const text = el("div", "min-w-0");
-        text.append(el("strong", "block truncate text-[15px] text-ink", user.displayName), el("span", "text-[12px] font-semibold text-[#3F3A8C]", "Admin LetCycle"));
+        state.open ??= active === "home"
+            ? { finance: true, moderation: true }
+            : { [GROUPS.find(({ items }) => items.some((item) => item.key === active))?.key]: true };
+        state.draw = () => this.#draw(user, active, badges);
+        state.draw();
+    }
+
+    #draw(user, active, badges) {
+        const card = el("div", "lc-card min-w-0 p-3 tablet:grid tablet:grid-cols-[minmax(0,1fr)] tablet:gap-2 tablet:p-4");
+        const head = el("div", "flex min-w-0 items-center gap-3 p-1.5 tablet:p-0");
+        const badge = el("span", "grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#3F3A8C] text-white");
+        badge.append(icon("shield", "h-[22px] w-[22px]"));
+        const text = el("div", "min-w-0 leading-[1.35]");
+        text.append(el("strong", "block truncate text-[15px] text-ink", user.nama), el("span", "text-[12px] font-semibold text-[#3F3A8C]", "Admin"));
         head.append(badge, text);
         card.append(head);
 
-        for (const { group, items } of ADMIN_MENU) {
-            const section = el("nav", "grid gap-1 tablet:flex tablet:overflow-x-auto tablet:pb-1", "", { "aria-label": group });
-            section.append(el("p", "px-3 pb-1 pt-1 tablet:hidden text-[11px] font-bold uppercase tracking-[0.14em] text-[#5B6661]", group));
-            for (const item of items) {
-                const isActive = item.key === active;
-                const link = el("a", `flex min-h-[42px] items-center gap-3 rounded-[12px] border-l-[3px] px-3 text-[14px] font-semibold tablet:shrink-0 tablet:whitespace-nowrap tablet:rounded-full tablet:border tablet:px-4 ${isActive ? "border-primary bg-[#E8F0E2] text-[#2F6A38] tablet:border-[#C9D8C2]" : "border-transparent text-ink hover:bg-[#F5F7F2] tablet:border-[#E1E8DC] tablet:bg-white"}`, "", { href: item.href, "aria-current": isActive ? "page" : null });
-                link.append(icon(item.icon), el("span", "flex-1", item.label));
-                if (badges[item.key]) link.append(el("span", "grid h-6 min-w-6 place-items-center rounded-[999px] bg-[#C0392B] px-1.5 text-[12px] font-bold text-white", String(badges[item.key]), { "aria-label": `${badges[item.key]} menunggu` }));
-                section.append(link);
-            }
-            card.append(section);
+        const link = (item) => menuLink(item, { active, count: badges[item.key], word: "menunggu" });
+        if (!NARROW.matches) {
+            const home = el("nav", "pb-2 pt-2", "", { id: "menu-admin-home", "aria-label": "Beranda" });
+            home.append(link(HOME));
+            card.append(home);
         }
-        const logout = el("button", "lc-btn-danger w-full", "", { type: "button" });
+        GROUPS.forEach(({ key, group, items }, index) => {
+            const nav = el("nav", "grid gap-1 pb-2 tablet:flex tablet:overflow-x-auto tablet:pb-1", "", { id: `menu-admin-${key}`, "aria-label": group });
+            nav.append(...items.map(link));
+            if (NARROW.matches) {
+                if (index === 0) nav.prepend(link(HOME));
+                card.append(nav);
+                return;
+            }
+            const section = el("div", "border-t border-[#E1E8DC] py-1");
+            section.append(...foldable({
+                key, open: state.open, nav, word: "menunggu", className: "min-h-[44px] px-3",
+                heading: [el("span", "min-w-0 flex-1 text-[13px] font-bold text-[#5B6661]", group)],
+                total: items.reduce((sum, item) => sum + (badges[item.key] || 0), 0),
+            }));
+            card.append(section);
+        });
+        redraw(this.#root, [card, this.#logout()]);
+    }
+
+    #logout() {
+        const logout = el("button", "lc-btn-danger w-full", "", { type: "button", dataset: { menuKey: "logout" } });
         logout.append(icon("logout", "h-4 w-4"), document.createTextNode("Keluar"));
         logout.addEventListener("click", async () => {
             logout.disabled = true;
@@ -73,6 +107,6 @@ export class AdminSidebar {
                 logout.disabled = false;
             }
         });
-        this.#root.replaceChildren(card, logout);
+        return logout;
     }
 }

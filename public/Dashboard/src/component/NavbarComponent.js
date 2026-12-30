@@ -1,8 +1,15 @@
 import { Flash } from "../../../shared/components/Flash.js";
 import { toast } from "../../../shared/components/ToastComponent.js";
+import { closeMenuInside, dropdown } from "../../../shared/layout/navMenus.js";
+import { el, icon } from "../../../shared/utils/dom.js";
+import { timeAgo } from "../../../shared/utils/format.js";
+import { notificationLink } from "../../../shared/utils/notificationLink.js";
 import { STORAGE_BUCKETS } from "../config/supabase.js";
+import { AdminFinanceService } from "../services/AdminFinanceService.js";
 import { AuthService } from "../services/AuthService.js";
-import { NotificationService } from "../services/SellerService.js";
+import { CourierService } from "../services/CourierService.js";
+import { OrderService } from "../services/OrderService.js";
+import { NOTIFICATIONS_READ, NotificationService } from "../services/SellerService.js";
 import { CartService, WishlistService } from "../services/ShoppingService.js";
 import { StorageService } from "../services/StorageService.js";
 
@@ -16,36 +23,32 @@ const URLS = {
     register: page("../page/register.html"),
     account: page("../../../Account/akun.html"),
     orders: page("../../../Account/pesanan.html"),
+    deposits: page("../../../Account/setoran.html"),
     notifications: page("../../../Account/notifikasi.html"),
     wishlist: page("../../../Account/wishlist.html"),
     cart: page("../../../Marketplace/keranjang.html"),
     shopHome: page("../../../Seller/ringkasan.html"),
     openShop: page("../../../Seller/buka-toko.html"),
-    addProduct: page("../../../Seller/tambah-produk.html"),
     admin: page("../../../AdminPanel/index.html"),
 };
+const LATEST_NOTIFICATIONS = 3;
+const PANEL = "nav-pop absolute right-0 top-[calc(100%+20px)] z-40 overflow-hidden rounded-[20px] border border-[#E1E8DC] bg-white text-ink shadow-[0_18px_40px_rgba(23,74,74,0.16)] mobile:top-[calc(100%+8px)]";
+const CLOCK = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" });
 
-const ICONS = {
-    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
-    clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect>',
-    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>',
-    shop: '<path d="M3 9l1.5-5h15L21 9"></path><path d="M4 9v11h16V9"></path><path d="M9 20v-6h6v6"></path>',
-    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>',
-    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>',
-    heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
-    cart: '<circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>',
-    plus: '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
-    chevron: '<polyline points="6 9 12 15 18 9"></polyline>',
-    eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>',
-};
+/** Jam untuk kabar hari ini ("14.20"), selain itu "2 hari lalu". */
+function shortTime(value) {
+    const date = new Date(value);
+    return date.toDateString() === new Date().toDateString() ? CLOCK.format(date) : timeAgo(value);
+}
 
-/** Navbar bersama: tamu (Masuk/Daftar) atau pengguna (wishlist, keranjang, avatar + menu akun). */
+/** Navbar bersama: tamu (Masuk/Daftar) atau pengguna (wishlist, keranjang, lonceng, dan menu profil). */
 export class NavbarComponent {
     #root;
     #header;
     #authService;
     #storage;
-    #closeOnOutsideClick = null;
+    #notifications = new NotificationService();
+    #bell = null;
     #listening = false;
 
     constructor(root, authService = new AuthService(), storage = new StorageService()) {
@@ -65,6 +68,7 @@ export class NavbarComponent {
             this.#listening = true;
             window.addEventListener("letcycle:profile-updated", () => this.#render());
             window.addEventListener("letcycle:cart-updated", () => this.#render());
+            window.addEventListener(NOTIFICATIONS_READ, () => this.#bell && this.#showUnread(0));
             try {
                 await this.#authService.onAuthStateChange((event) => {
                     if (["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) this.#render();
@@ -82,43 +86,32 @@ export class NavbarComponent {
         } catch (error) {
             console.error("Tidak dapat memuat sesi LetCycle:", error);
         }
-        if (this.#closeOnOutsideClick) {
-            document.removeEventListener("click", this.#closeOnOutsideClick);
-            this.#closeOnOutsideClick = null;
-        }
-
+        const admin = this.#header.dataset?.variant === "admin";
         const items = [];
-        if (this.#header.dataset?.variant === "admin") {
-            items.push(this.#pillLink(URLS.dashboard, "Lihat situs", ICONS.eye, "secondary"));
-        } else if (this.#header.dataset && "sellButton" in this.#header.dataset) {
-            // Hanya penjual dengan toko aktif. Yang belum punya toko mendaftar lewat menu akun > Toko Saya.
-            const canSell = Boolean(user?.shopActive && !user.isSuspended);
-            if (canSell) {
-                const sell = this.#pillLink(URLS.addProduct, "Jual Produk", ICONS.plus, "soft");
-                // Di layar HP header tidak muat: pill jual dipindah ke laci menu.
-                sell.classList.add("phone:hidden");
-                items.push(sell);
-            }
-            this.#syncDrawerSell(canSell ? URLS.addProduct : null);
-        }
+        if (admin) items.push(this.#siteLink());
         if (user) {
-            const [wishlistCount, cartCount] = await Promise.all([
-                new WishlistService().ids().then((ids) => ids.length).catch(() => 0),
-                new CartService().count().catch(() => 0),
+            const [wishlistCount, cartCount, unread, avatarUrl] = await Promise.all([
+                admin ? 0 : new WishlistService().ids().then((ids) => ids.length).catch(() => 0),
+                admin ? 0 : new CartService().count().catch(() => 0),
+                this.#notifications.unread().catch(() => ({ count: 0, latestId: 0 })),
+                this.#storage.getPublicUrl(STORAGE_BUCKETS.avatars, user.avatarPath).catch(() => null),
             ]);
-            if (this.#header.dataset?.variant !== "admin") {
-                items.push(this.#iconLink(URLS.wishlist, ICONS.heart, "Wishlist", wishlistCount));
-                items.push(this.#iconLink(URLS.cart, ICONS.cart, "Keranjang", cartCount));
+            if (!admin) {
+                items.push(this.#iconLink(URLS.wishlist, "heart", "Wishlist", wishlistCount), this.#iconLink(URLS.cart, "cart", "Keranjang", cartCount));
             }
-            items.push(...(await this.#account(user)));
+            items.push(...this.#notificationMenu(user, unread),
+                el("span", "mx-1.5 h-7 w-px shrink-0 bg-[#E1E8DC] mobile:hidden", "", { "aria-hidden": "true" }),
+                ...this.#profileMenu(user, avatarUrl));
             this.#root.dataset.signedIn = "true";
         } else {
+            this.#bell = null;
             delete this.#root.dataset.signedIn;
             items.push(
-                this.#link(URLS.login, "Masuk", "inline-flex min-h-[44px] items-center px-3 text-[14px] font-bold text-teal hover:underline mobile:px-2"),
-                this.#link(URLS.register, "Daftar", "lc-btn-primary lc-btn-sm"),
+                el("a", "inline-flex min-h-[44px] items-center px-3 text-[14px] font-bold text-teal hover:underline mobile:px-2", "Masuk", { href: URLS.login }),
+                el("a", "lc-btn-primary lc-btn-sm", "Daftar", { href: URLS.register }),
             );
         }
+        closeMenuInside(this.#root);
         this.#root.replaceChildren(...items);
     }
 
@@ -139,60 +132,130 @@ export class NavbarComponent {
         if (brand) brand.href = URLS.dashboard;
     }
 
-    async #account(user) {
-        const avatarUrl = await this.#storage.getPublicUrl(STORAGE_BUCKETS.avatars, user.avatarPath).catch(() => null);
-        const unread = await new NotificationService().unreadCount().catch(() => 0);
+    // ----- Lonceng -----
 
-        const wrapper = this.#element("div", "relative");
-        const trigger = this.#element("button", "inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full p-1 pr-2.5 text-teal transition-colors duration-200 hover:bg-[#E8F0E2] aria-expanded:bg-[#E8F0E2] mobile:pr-1");
-        trigger.type = "button";
-        trigger.setAttribute("aria-expanded", "false");
-        trigger.setAttribute("aria-haspopup", "true");
-        const avatar = this.#avatar(user, avatarUrl);
-        avatar.setAttribute("aria-hidden", "true");
-        trigger.append(avatar, this.#element("span", "profile-name sr-only", user.displayName), this.#element("span", "sr-only", ", menu akun"),
-            this.#icon(ICONS.chevron, "h-4 w-4 text-[#5B6661] mobile:hidden"));
+    #notificationMenu(user, { count, latestId }) {
+        const trigger = el("button", "nav-icon aria-expanded:bg-[#E8F0E2]", "", { type: "button", "aria-controls": "nav-notifications" });
+        this.#bell = { trigger, badge: el("span", "lc-badge absolute -right-0.5 -top-0.5 bg-[#C0392B] ring-2 ring-white", "", { "aria-hidden": "true" }), markAll: null };
+        const bellIcon = icon("bell");
+        trigger.append(bellIcon, this.#bell.badge);
 
-        const dropdown = this.#element("div", "nav-pop absolute right-0 top-[calc(100%+14px)] z-40 w-[min(270px,calc(100vw-32px))] overflow-hidden rounded-[20px] border border-[#E1E8DC] bg-white text-ink shadow-[0_18px_40px_rgba(23,74,74,0.16)]");
-        dropdown.hidden = true;
-        const head = this.#element("div", "grid gap-0.5 border-b border-[#E1E8DC] px-4 py-3.5");
-        head.append(this.#element("strong", "truncate text-[14px] text-ink", user.displayName), this.#element("span", "truncate text-[12px] text-[#5B6661]", user.email));
+        const panel = el("div", `${PANEL} w-[min(340px,calc(100vw-32px))]`, "", { id: "nav-notifications", role: "region", "aria-label": "Notifikasi terbaru" });
+        const head = el("div", "flex min-h-[56px] items-center justify-between gap-3 border-b border-[#E1E8DC] px-4");
+        const markAll = el("button", "min-h-[44px] cursor-pointer text-[13px] font-bold text-[#2F6A38] hover:underline disabled:cursor-default disabled:text-[#5B6661] disabled:no-underline", "Tandai semua dibaca", { type: "button" });
+        this.#bell.markAll = markAll;
+        head.append(el("h2", "text-[15px] font-bold text-ink", "Notifikasi"), markAll);
+        const list = el("div", "", "", { "aria-live": "polite" });
+        panel.append(head, list, el("a", "flex min-h-[46px] items-center justify-center text-[14px] font-bold text-[#2F6A38] hover:bg-[#F5F7F2]", "Lihat semua notifikasi", { href: URLS.notifications }));
 
-        const menu = this.#element("nav", "grid py-1.5");
-        menu.setAttribute("aria-label", "Menu akun");
+        markAll.addEventListener("click", async () => {
+            markAll.disabled = true;
+            try {
+                await this.#notifications.markAllRead(); // mengabarkan NOTIFICATIONS_READ: lonceng dan menu samping ikut kosong
+                await this.#loadLatest(list);
+            } catch (error) {
+                markAll.disabled = false;
+                toast.show(error.message, "error");
+            }
+        });
+        dropdown(trigger, panel, () => this.#loadLatest(list));
+        this.#showUnread(count);
+        if (this.#isNew(user, latestId)) bellIcon.classList.add("bell-ring");
+        return [trigger, panel];
+    }
+
+    #showUnread(count) {
+        const { trigger, badge, markAll } = this.#bell;
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.hidden = !count;
+        markAll.disabled = !count;
+        trigger.setAttribute("aria-label", count ? `Notifikasi, ${count} belum dibaca` : "Notifikasi");
+    }
+
+    /** True sekali saja untuk setiap kabar baru; id terakhir yang sudah dilihat diingat per akun di browser ini. */
+    #isNew(user, latestId) {
+        const key = `letcycle:last-notification:${user.id}`;
+        try {
+            const seen = window.localStorage.getItem(key);
+            if (latestId > Number(seen ?? 0) || seen === null) window.localStorage.setItem(key, String(latestId));
+            return seen !== null && latestId > Number(seen);
+        } catch {
+            return false; // penyimpanan browser diblokir: tanpa goyangan
+        }
+    }
+
+    async #loadLatest(list) {
+        const message = (text) => el("p", "px-4 py-6 text-center text-[13px] text-[#5B6661]", text);
+        if (!list.childElementCount) list.replaceChildren(message("Memuat notifikasi..."));
+        try {
+            const [rows, access] = await Promise.all([
+                this.#notifications.list(LATEST_NOTIFICATIONS),
+                new CourierService().access().catch(() => ({ allowed: false })),
+            ]);
+            list.replaceChildren(...(rows.length ? rows.map((row) => this.#notification(row, access.allowed)) : [message("Belum ada notifikasi.")]));
+        } catch (error) {
+            list.replaceChildren(message(error.message));
+        }
+    }
+
+    #notification(row, courier) {
+        const target = notificationLink(row, { courier });
+        const item = el(target ? "a" : "div", `grid grid-cols-[8px_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-[#E1E8DC] px-4 py-3 ${target ? "hover:bg-[#F5F7F2]" : ""}`, "", target ? { href: page(`../../..${target}`) } : {});
+        const dot = el("span", `mt-1.5 h-2 w-2 rounded-full ${row.read_at ? "" : "bg-primary"}`, "", row.read_at ? { "aria-hidden": "true" } : { role: "img", "aria-label": "Belum dibaca" });
+        const text = el("span", "grid min-w-0 gap-0.5");
+        text.append(el("strong", "text-[14px] leading-[1.35] text-ink [overflow-wrap:anywhere]", row.title), el("span", "line-clamp-2 text-[13px] leading-[1.45] text-[#5B6661] [overflow-wrap:anywhere]", row.body));
+        item.append(dot, text, el("time", "whitespace-nowrap text-[12px] text-[#5B6661]", shortTime(row.created_at), { datetime: row.created_at }));
+        return item;
+    }
+
+    // ----- Profil -----
+
+    #profileMenu(user, avatarUrl) {
+        const inAccount = /\/(account|seller|kurir)\//.test(window.location.pathname.toLowerCase());
+        const trigger = el("button", `inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border p-[3px] pr-3 text-teal transition-colors duration-200 hover:bg-[#E8F0E2] aria-expanded:bg-[#E8F0E2] xl-down:gap-1 xl-down:pr-2 mobile:border-transparent mobile:pr-[3px] ${inAccount ? "border-[#C9D8C2] bg-[#E8F0E2] mobile:bg-transparent" : "border-transparent"}`, "", { type: "button", "aria-controls": "nav-profile" });
+        trigger.append(this.#avatar(user, avatarUrl), el("span", "max-w-[110px] truncate text-[14px] font-bold xl-down:sr-only", user.nama),
+            el("span", "sr-only", ", menu profil"), icon("chevron", "h-4 w-4 mobile:hidden"));
+
+        const panel = el("div", `${PANEL} w-[min(280px,calc(100vw-32px))]`, "", { id: "nav-profile" });
+        const head = el("div", "grid gap-0.5 border-b border-[#E1E8DC] px-4 py-3.5");
+        head.append(el("strong", "truncate text-[15px] text-ink", user.nama), el("span", "truncate text-[12px] text-[#5B6661]", user.email));
+
+        const shipped = el("span", "text-[12px] font-bold text-[#2F6A38]");
+        const waiting = el("span", "text-[12px] font-bold");
+        const menu = el("nav", "grid py-1.5", "", { "aria-label": "Menu profil" });
+        if (user.isAdmin) {
+            const link = el("a", "mx-2 mb-1 flex min-h-[46px] items-center gap-3 rounded-[12px] bg-[#ECEBFA] px-2 text-[14px] font-bold text-[#3F3A8C] hover:bg-[#E0DEF7]", "", { href: URLS.admin });
+            link.append(icon("shield"), el("span", "flex-1", "Panel Admin"), waiting);
+            menu.append(link);
+        }
         menu.append(
-            this.#menuItem(URLS.account, "Akun Saya", ICONS.user),
-            this.#menuItem(URLS.orders, "Pesanan Saya", ICONS.clipboard),
-            this.#menuItem(URLS.notifications, "Notifikasi", ICONS.bell, unread ? String(unread) : "", "count"),
+            this.#menuItem(URLS.account, "Akun Saya", "user"),
+            this.#menuItem(URLS.orders, "Pesanan Saya", "clipboard", shipped),
+            this.#menuItem(URLS.deposits, "Setoran Saya", "leaf"),
             user.shopActive
-                ? this.#menuItem(URLS.shopHome, "Toko Saya", ICONS.shop)
-                : this.#menuItem(URLS.openShop, "Toko Saya", ICONS.shop, "Daftar", "label"),
+                ? this.#menuItem(URLS.shopHome, "Toko Saya", "shop")
+                : this.#menuItem(URLS.openShop, "Toko Saya", "shop", el("span", "rounded-full bg-[#E8F0E2] px-2 py-0.5 text-[11px] font-bold text-[#2F6A38]", "Daftar")),
         );
-        if (user.isAdmin) menu.append(this.#menuItem(URLS.admin, "Panel Admin", ICONS.shield));
 
-        const foot = this.#element("div", "border-t border-[#E1E8DC] py-1.5");
-        const message = this.#element("p", "px-4 text-[12px] text-[#C0392B] empty:hidden");
-        message.setAttribute("aria-live", "polite");
-        const logout = this.#element("button", "flex min-h-[44px] w-full cursor-pointer items-center gap-3 px-4 text-left text-[14px] font-semibold text-[#C0392B] hover:bg-[#FDF1EF] disabled:cursor-wait");
-        logout.type = "button";
-        logout.append(this.#icon(ICONS.logout, "h-[18px] w-[18px]"), this.#element("span", "", "Log Out"));
+        const foot = el("div", "border-t border-[#E1E8DC] py-1.5");
+        const message = el("p", "px-4 text-[12px] text-[#C0392B] empty:hidden", "", { "aria-live": "polite" });
+        const logout = el("button", "flex min-h-[44px] w-full cursor-pointer items-center gap-3 px-4 text-left text-[14px] font-semibold text-[#C0392B] hover:bg-[#FDF1EF] disabled:cursor-wait", "", { type: "button" });
+        logout.append(icon("logout"), el("span", "", "Keluar"));
         logout.addEventListener("click", () => this.#logout(logout, message));
         foot.append(message, logout);
-        dropdown.append(head, menu, foot);
+        panel.append(head, menu, foot);
+        dropdown(trigger, panel, () => this.#loadCounts(user, shipped, waiting));
+        return [trigger, panel];
+    }
 
-        trigger.addEventListener("click", () => {
-            dropdown.hidden = !dropdown.hidden;
-            trigger.setAttribute("aria-expanded", String(!dropdown.hidden));
-        });
-        this.#closeOnOutsideClick = (event) => {
-            if (!wrapper.contains(event.target)) {
-                dropdown.hidden = true;
-                trigger.setAttribute("aria-expanded", "false");
-            }
-        };
-        document.addEventListener("click", this.#closeOnOutsideClick);
-        wrapper.append(trigger, dropdown);
-        return [wrapper];
+    /** Keterangan di menu profil diambil saat menunya dibuka; gagal = tanpa keterangan. */
+    #loadCounts(user, shipped, waiting) {
+        new OrderService().shippedCount(user.id).then((count) => { shipped.textContent = count ? `${count} dikirim` : ""; }).catch(() => {});
+        if (!user.isAdmin) return;
+        const finance = new AdminFinanceService();
+        Promise.all([finance.waitingWithdrawals(), finance.waitingReturns()])
+            .then(([withdrawals, returns]) => { waiting.textContent = withdrawals + returns ? `${withdrawals + returns} menunggu` : ""; })
+            .catch(() => {});
     }
 
     async #logout(button, message) {
@@ -212,94 +275,32 @@ export class NavbarComponent {
 
     #avatar(user, url) {
         const base = "grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-bold";
-        if (url) {
-            const image = this.#element("img", `${base} object-cover`);
-            image.src = url;
-            image.alt = "";
-            image.addEventListener("error", () => image.replaceWith(this.#initials(user, base)), { once: true });
-            return image;
-        }
-        return this.#initials(user, base);
+        const initials = () => el("span", `${base} text-white ${user.isAdmin ? "bg-[#3F3A8C]" : "bg-teal"}`, user.initials, { "aria-hidden": "true" });
+        if (!url) return initials();
+        const image = el("img", `${base} object-cover`, "", { src: url, alt: "" });
+        image.addEventListener("error", () => image.replaceWith(initials()), { once: true });
+        return image;
     }
 
-    #initials(user, base) {
-        const span = this.#element("span", `${base} bg-teal text-white`, user.initials);
-        span.setAttribute("aria-hidden", "true");
-        return span;
-    }
-
-    /** Ikon bulat (wishlist/keranjang) dengan badge angka. */
-    #iconLink(href, paths, label, count) {
-        const link = this.#link(href, "", "relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal transition-colors duration-200 hover:bg-[#E8F0E2]");
-        link.setAttribute("aria-label", count ? `${label}, ${count}` : label);
-        link.append(this.#icon(paths, "h-[18px] w-[18px]"));
-        if (count) link.append(this.#element("span", "lc-badge absolute right-0 top-0 bg-primary ring-2 ring-white", String(Math.min(count, 99))));
+    /** Ikon wishlist/keranjang dengan badge angka. */
+    #iconLink(href, iconName, label, count) {
+        const link = el("a", "nav-icon", "", { href, "aria-label": count ? `${label}, ${count}` : label });
+        link.append(icon(iconName));
+        if (count) link.append(el("span", "lc-badge absolute -right-0.5 -top-0.5 bg-primary ring-2 ring-white", String(Math.min(count, 99))));
         return link;
     }
 
-    #pillLink(href, label, paths, tone) {
-        const className = tone === "soft"
-            ? "mr-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#3A7D44]/40 px-4 text-[13px] font-bold text-[#2F6A38] transition-colors duration-200 hover:border-[#3A7D44] hover:bg-[#E8F0E2] xl-down:min-w-[44px] xl-down:justify-center xl-down:px-0"
-            : "lc-btn-secondary lc-btn-sm mobile:min-w-[44px] mobile:px-0";
-        const link = this.#link(href, "", className);
-        link.append(this.#icon(paths, "h-4 w-4"), this.#element("span", tone === "soft" ? "xl-down:sr-only" : "mobile:sr-only", label));
+    #siteLink() {
+        const link = el("a", "lc-btn-secondary lc-btn-sm mobile:min-w-[44px] mobile:px-0", "", { href: URLS.dashboard });
+        link.append(icon("eye", "h-4 w-4"), el("span", "mobile:sr-only", "Ke tampilan pengguna"));
         return link;
     }
 
-    /** Tautan "Jual Produk" di laci menu (hanya tampil di layar HP, tempat pill header disembunyikan). */
-    #syncDrawerSell(href) {
-        const nav = this.#header.querySelector("#site-drawer .main-nav");
-        if (!nav) return;
-        let link = nav.querySelector("[data-drawer-sell]");
-        if (!href) {
-            link?.remove();
-            return;
-        }
-        if (!link) {
-            link = this.#link(href, "", "hidden min-h-[44px] items-center gap-2 rounded-full bg-[#E8F0E2] px-4 text-[14px] font-bold text-[#2F6A38] phone:flex");
-            link.dataset.drawerSell = "";
-            link.append(this.#icon(ICONS.plus, "h-4 w-4"), this.#element("span", "", "Jual Produk"));
-            nav.append(link);
-        }
-        link.href = href;
-    }
-
-    #menuItem(href, label, paths, badge = "", kind = "label") {
-        const link = this.#link(href, "", "flex min-h-[44px] items-center gap-3 px-4 text-[14px] font-semibold text-ink hover:bg-[#F5F7F2]");
-        link.append(this.#icon(paths, "h-[18px] w-[18px] text-[#5B6661]"), this.#element("span", "flex-1", label));
-        if (badge) {
-            link.append(kind === "count"
-                ? this.#element("span", "lc-badge bg-[#C0392B]", badge)
-                : this.#element("span", "rounded-full bg-[#E8F0E2] px-2 py-0.5 text-[11px] font-bold text-[#2F6A38]", badge));
-        }
+    #menuItem(href, label, iconName, note = null) {
+        const link = el("a", "flex min-h-[44px] items-center gap-3 px-4 text-[14px] font-semibold text-ink hover:bg-[#F5F7F2]", "", { href });
+        link.append(icon(iconName, "h-[18px] w-[18px] text-[#5B6661]"), el("span", "flex-1", label));
+        if (note) link.append(note);
         return link;
-    }
-
-    #icon(paths, className) {
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("class", `shrink-0 ${className}`);
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor");
-        svg.setAttribute("stroke-width", "2");
-        svg.setAttribute("stroke-linecap", "round");
-        svg.setAttribute("stroke-linejoin", "round");
-        svg.setAttribute("aria-hidden", "true");
-        svg.innerHTML = paths; // ikon statis dari konstanta di atas
-        return svg;
-    }
-
-    #link(href, label, className) {
-        const link = this.#element("a", className, label);
-        link.href = href;
-        return link;
-    }
-
-    #element(tagName, className, text = "") {
-        const element = document.createElement(tagName);
-        element.className = className;
-        element.textContent = text;
-        return element;
     }
 }
 

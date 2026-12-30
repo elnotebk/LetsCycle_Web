@@ -50,11 +50,6 @@ export class User {
         return this.status === "suspended";
     }
 
-    /** Nama yang tampil di navbar: username bila ada, selain itu nama lengkap. */
-    get displayName() {
-        return this.username ?? this.nama;
-    }
-
     /** Mengembalikan maksimal dua huruf inisial, atau "LC" bila nama kosong. */
     get initials() {
         const initials = this.nama

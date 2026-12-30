@@ -39,6 +39,27 @@ export class AdminFinanceService {
         return rows.length;
     }
 
+    /** Jumlah pengajuan pengembalian (sengketa) yang belum diputuskan. */
+    async waitingReturns() {
+        const rows = await this.#api.get("orders", { query: { select: "id", status: "eq.return_requested" } });
+        return rows.length;
+    }
+
+    /** Penarikan dan sengketa yang menunggu keputusan, yang terlama lebih dulu (tanpa nomor rekening). */
+    async waitingTasks(limit) {
+        const [withdrawals, returns] = await Promise.all([
+            this.#api.get("withdrawals", {
+                query: { select: "id,amount,created_at,seller:profiles!withdrawals_seller_id_fkey(shop_name,full_name)", status: "eq.requested", order: "created_at.asc", limit },
+            }),
+            // updated_at = saat pembeli mengajukan: pesanan tidak berubah lagi sampai admin memutuskan.
+            this.#api.get("orders", { query: { select: "id,code,return_reason,updated_at", status: "eq.return_requested", order: "updated_at.asc", limit } }),
+        ]);
+        return [
+            ...withdrawals.map((row) => ({ type: "withdrawal", shopName: row.seller?.shop_name ?? row.seller?.full_name ?? "Penjual", amount: row.amount, since: row.created_at })),
+            ...returns.map((row) => ({ type: "return", code: row.code, reason: row.return_reason, since: row.updated_at })),
+        ].sort((a, b) => new Date(a.since) - new Date(b.since)).slice(0, limit);
+    }
+
     markPaid(id, reference) {
         return this.#api.post("rpc/admin_mark_withdrawal_paid", { p_withdrawal_id: Number(id), p_reference: reference });
     }

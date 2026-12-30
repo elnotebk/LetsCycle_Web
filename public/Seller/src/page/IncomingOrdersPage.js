@@ -19,7 +19,7 @@ class IncomingOrdersPage {
     #kit = new PageKit();
     #orders = new OrderService();
     #shipments = new ShipmentService();
-    #tab = "paid";
+    #tab = new URLSearchParams(window.location.search).get("tab");
     #search = "";
     #tabs = null;
     #stats = el("div", "grid grid-cols-4 gap-4 lg-down:grid-cols-2 sm-down:grid-cols-1");
@@ -28,6 +28,7 @@ class IncomingOrdersPage {
 
     async init() {
         if (!(await this.#kit.start({ access: "shop", section: "shop", active: "incoming" }))) return;
+        if (!Object.hasOwn(SELLER_TABS, this.#tab ?? "")) this.#tab = "paid";
         this.#kit.setSubtitle(`Proses pesanan pembeli untuk produk daur ulang milik ${this.#kit.user.shopName}.`);
 
         const search = el("label", "relative block");

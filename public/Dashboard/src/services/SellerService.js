@@ -18,6 +18,14 @@ export class SellerService {
         return this.#api.get("withdrawals", { query: { select: "*", order: "created_at.desc" } });
     }
 
+    /** Total penarikan yang belum ditransfer admin, di lingkungan pembayaran yang sama dengan seller_balance(). */
+    async waitingTransfer(sellerId, sandbox) {
+        const rows = await this.#api.get("withdrawals", {
+            query: { select: "amount", seller_id: `eq.${sellerId}`, status: "eq.requested", payment_environment: `eq.${sandbox ? "sandbox" : "production"}` },
+        });
+        return rows.reduce((sum, row) => sum + row.amount, 0);
+    }
+
     /** Saldo langsung dicadangkan; admin mentransfer lalu mencatat nomor referensi. */
     requestWithdrawal({ amount, bank, account, holder }) {
         return this.#api.post("rpc/request_withdrawal", { p_amount: amount, p_bank: bank, p_account: account, p_holder: holder || null });
@@ -36,6 +44,9 @@ export class SellerService {
 }
 
 /** Notifikasi pengguna (dibuat otomatis oleh trigger database). */
+/** Kabar di dalam halaman: semua notifikasi baru saja ditandai dibaca (lonceng dan menu samping ikut berubah). */
+export const NOTIFICATIONS_READ = "letcycle:notifications-read";
+
 export class NotificationService {
     #api;
 
@@ -47,12 +58,18 @@ export class NotificationService {
         return this.#api.get("notifications", { query: { select: "*", order: "created_at.desc", limit } });
     }
 
-    async unreadCount() {
+    /** Jumlah belum dibaca dan id terbarunya (0 bila tidak ada). */
+    async unread() {
         const rows = await this.#api.get("notifications", { query: { select: "id", read_at: "is.null" } });
-        return rows.length;
+        return { count: rows.length, latestId: Math.max(0, ...rows.map((row) => row.id)) };
+    }
+
+    async unreadCount() {
+        return (await this.unread()).count;
     }
 
     async markAllRead() {
         await this.#api.patch("notifications", { read_at: new Date().toISOString() }, { query: { read_at: "is.null" } });
+        window.dispatchEvent(new CustomEvent(NOTIFICATIONS_READ));
     }
 }

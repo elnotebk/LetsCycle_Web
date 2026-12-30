@@ -23,57 +23,59 @@
         <div class="min-w-0">
             <p class="py-16 text-center text-[14px] text-[#5B6661]" data-guard-status role="status" aria-live="polite">Memeriksa sesi login...</p>
 
-            <div class="grid gap-6" data-protected-content hidden>
-                <div>
-                    <h1 class="lc-page-title">Akun Saya</h1>
-                    <p class="lc-page-subtitle">Kelola foto profil dan data akunmu.</p>
+            <div class="grid min-w-0 gap-5" data-protected-content hidden>
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div class="min-w-0">
+                        <h1 class="lc-page-title [overflow-wrap:anywhere]" data-page-title>Akun Saya</h1>
+                        <p class="lc-page-subtitle" data-page-subtitle>Pesanan, setoran, dan data akunmu di satu tempat.</p>
+                    </div>
+                    <a class="lc-btn-secondary" href="#profile-title">Ubah Profil</a>
                 </div>
 
-                <!-- Avatar (Week 12: upload ke bucket "avatars", path disimpan di profiles.avatar_path) -->
-                <section class="grid gap-4 lc-card p-6 mobile:p-4" aria-labelledby="avatar-title">
-                    <h2 class="lc-section-title" id="avatar-title">Foto profil</h2>
-                    <form class="flex flex-wrap items-center gap-5" id="avatar-form" novalidate>
-                        <div class="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full bg-[#E8F0E2] font-serif text-[34px] text-teal" data-avatar-preview aria-hidden="true">LC</div>
-                        <div class="grid gap-2">
-                            <div class="flex flex-wrap gap-2.5">
-                                <label class="lc-btn-secondary" for="avatar-image">
-                                    Pilih foto
+                <!-- Pesanan Saya, Setoran bulan ini, Lengkapi akunmu (diisi AccountPage.js) -->
+                <div class="grid min-w-0 gap-5" data-page-body></div>
+
+                <section class="grid gap-5 lc-card lc-card-body" aria-labelledby="profile-title" data-profile-card>
+                    <div>
+                        <h2 class="lc-section-title scroll-mt-[110px]" id="profile-title" tabindex="-1">Data akun</h2>
+                        <p class="mt-1 text-[13px] text-[#5B6661] [overflow-wrap:anywhere]">Masuk dengan <span class="font-semibold text-ink" data-email></span></p>
+                    </div>
+                    <div class="grid grid-cols-[180px_minmax(0,1fr)] items-start gap-7 lg-down:grid-cols-1">
+                        <!-- Avatar (Week 12: upload ke bucket "avatars", path disimpan di profiles.avatar_path) -->
+                        <form class="grid justify-items-center gap-3 text-center" id="avatar-form" novalidate>
+                            <div class="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full bg-[#E8F0E2] font-serif text-[34px] text-teal" data-avatar-preview aria-hidden="true">LC</div>
+                            <div class="flex flex-wrap justify-center gap-2">
+                                <label class="lc-btn-secondary lc-btn-sm focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-[3px] focus-within:outline-lime" for="avatar-image">
+                                    Ganti foto
                                     <input class="sr-only" id="avatar-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
                                 </label>
-                                <button class="lc-btn-primary" type="submit" disabled>Unggah foto</button>
+                                <button class="lc-btn-primary lc-btn-sm" type="submit" disabled hidden>Unggah foto</button>
                             </div>
-                            <span class="text-[12px] text-[#5B6661]">JPG, PNG, atau WEBP. Maksimal 2 MB.</span>
-                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="avatar-image-error" data-field-error="image" role="alert"></span>
-                        </div>
-                    </form>
-                </section>
+                            <span class="lc-hint">JPG, PNG, atau WEBP. Maksimal 2 MB.</span>
+                            <span class="lc-field-error" id="avatar-image-error" data-field-error="image" role="alert"></span>
+                        </form>
 
-                <section class="grid gap-5 lc-card p-6 mobile:p-4" aria-labelledby="profile-title">
-                    <h2 class="lc-section-title" id="profile-title">Data akun</h2>
-                    <form class="grid grid-cols-2 gap-5 sm-down:grid-cols-1" id="profile-form" novalidate>
-                        <div class="grid gap-1.5">
-                            <label class="text-[13px] font-bold text-ink" for="profile-full-name">Nama lengkap</label>
-                            <input class="lc-input" id="profile-full-name" name="full_name" type="text" maxlength="100" autocomplete="name" required>
-                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="profile-full-name-error" data-field-error="full_name"></span>
-                        </div>
-                        <div class="grid gap-1.5">
-                            <label class="text-[13px] font-bold text-ink" for="profile-username">Username</label>
-                            <input class="lc-input" id="profile-username" name="username" type="text" maxlength="30" autocomplete="username" required>
-                            <span class="text-[12px] text-[#5B6661]">Huruf kecil, angka, dan garis bawah (3–30 karakter). Tampil di navbar.</span>
-                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="profile-username-error" data-field-error="username"></span>
-                        </div>
-                        <div class="grid gap-1.5">
-                            <label class="text-[13px] font-bold text-ink" for="profile-phone">Nomor HP</label>
-                            <input class="lc-input" id="profile-phone" name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="Contoh: 0812-3456-7890">
-                            <span class="text-[12px] text-[#5B6661]">Hanya terlihat olehmu.</span>
-                            <span class="text-[12px] font-semibold text-[#A94442] empty:hidden" id="profile-phone-error" data-field-error="phone"></span>
-                        </div>
-                        <div class="grid gap-1.5">
-                            <span class="text-[13px] font-bold text-ink">Email</span>
-                            <span class="flex min-h-[46px] items-center rounded-[12px] border border-[#E1E8DC] bg-[#F5F7F2] px-4 text-[14px] text-[#5B6661] [overflow-wrap:anywhere]" data-email></span>
-                        </div>
-                        <button class="lc-btn-primary col-span-full w-fit justify-self-end sm-down:w-full" type="submit">Simpan Perubahan</button>
-                    </form>
+                        <form class="grid grid-cols-3 gap-5 xl-down:grid-cols-2 sm-down:grid-cols-1" id="profile-form" novalidate>
+                            <div class="lc-field">
+                                <label class="lc-label" for="profile-full-name">Nama lengkap</label>
+                                <input class="lc-input" id="profile-full-name" name="full_name" type="text" maxlength="100" autocomplete="name" required>
+                                <span class="lc-field-error" id="profile-full-name-error" data-field-error="full_name"></span>
+                            </div>
+                            <div class="lc-field">
+                                <label class="lc-label" for="profile-username">Username</label>
+                                <input class="lc-input" id="profile-username" name="username" type="text" maxlength="30" autocomplete="username" required>
+                                <span class="lc-hint">Huruf kecil, angka, dan garis bawah (3–30 karakter).</span>
+                                <span class="lc-field-error" id="profile-username-error" data-field-error="username"></span>
+                            </div>
+                            <div class="lc-field">
+                                <label class="lc-label" for="profile-phone">Nomor HP</label>
+                                <input class="lc-input" id="profile-phone" name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="Contoh: 0812-3456-7890">
+                                <span class="lc-hint">Hanya terlihat olehmu.</span>
+                                <span class="lc-field-error" id="profile-phone-error" data-field-error="phone"></span>
+                            </div>
+                            <button class="lc-btn-primary col-span-full w-fit sm-down:w-full" type="submit">Simpan Perubahan</button>
+                        </form>
+                    </div>
                 </section>
             </div>
         </div>

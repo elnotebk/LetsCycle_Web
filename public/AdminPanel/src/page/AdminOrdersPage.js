@@ -69,7 +69,7 @@ class AdminOrdersPage {
             });
             if (done) {
                 toast.show(approve ? "Pengembalian disetujui." : "Pengembalian ditolak; pesanan kembali Selesai.");
-                await this.#load();
+                await Promise.all([this.#load(), this.#kit.refreshAdminCounts()]);
             }
         });
         return control;

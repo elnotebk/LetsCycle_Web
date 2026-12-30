@@ -32,13 +32,13 @@ export class DepositService {
         return { items: page.map((row) => DepositService.#toDeposit(row, urls)), hasMore: rows.length > limit };
     }
 
-    /** Total dari setoran berstatus selesai saja. */
-    async summary(userId) {
+    /** Total dari setoran berstatus selesai saja; since (Date) membatasi pada yang selesai sejak waktu itu. */
+    async summary(userId, { since = null } = {}) {
         const total = { kg: 0, count: 0, value: 0 };
         for (let offset = 0; ; offset += SUMMARY_PAGE) {
-            const rows = await this.#api.get("deposits", {
-                query: { select: "weight_kg,estimated_value", user_id: `eq.${userId}`, status: "eq.completed", order: "id.asc", limit: SUMMARY_PAGE, offset },
-            });
+            const query = { select: "weight_kg,estimated_value", user_id: `eq.${userId}`, status: "eq.completed", order: "id.asc", limit: SUMMARY_PAGE, offset };
+            if (since) query.completed_at = `gte.${since.toISOString()}`;
+            const rows = await this.#api.get("deposits", { query });
             for (const row of rows) {
                 total.kg += Number(row.weight_kg);
                 total.value += row.estimated_value;

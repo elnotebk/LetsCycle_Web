@@ -465,7 +465,7 @@ Publishable key **boleh** ada di browser: ia hanya menandai aplikasi, sedangkan 
 - [ ] Daftar akun baru → muncul halaman kode → ketik 6 digit dari email → langsung masuk. Cara lain: klik tautan di email → kembali ke halaman Masuk dan langsung masuk.
 - [ ] Di Table Editor, tabel `profiles` berisi baris baru dengan `full_name` sesuai nama yang didaftarkan.
 - [ ] Daftar lagi dengan email yang sama → "Email sudah terdaftar. Silakan masuk." di kolom email.
-- [ ] Masuk dengan password benar → navbar menampilkan avatar inisial (nama ada di menunya); menu berisi Profil Saya, Jual Produk, Keluar.
+- [ ] Masuk dengan password benar → navbar menampilkan foto (atau inisial) dan nama lengkap; menu profil berisi Akun Saya, Pesanan Saya, Setoran Saya, Toko Saya, Keluar.
 - [ ] Masuk dengan password salah → "Email atau password salah."
 - [ ] DevTools → Application → Local Storage → kunci `sb-plnajhhocslogobtsext-auth-token` berisi `access_token`; tempel ke jwt.io untuk melihat header, payload (`sub`, `email`, `exp`, `role`), dan signature.
 - [ ] Keluar → navbar kembali ke Masuk/Daftar; kunci di Local Storage terhapus.
@@ -566,7 +566,7 @@ Akun tersebut harus keluar lalu masuk lagi agar token barunya membawa role admin
 
 | Halaman | Guard | Isi |
 |---|---|---|
-| `Account/akun.html` | login | Akun Saya: nama, username, nomor HP (hanya terlihat pemilik), upload avatar ke bucket `avatars` |
+| `Account/akun.html` | login | Akun Saya: jumlah pesanan per tab, setoran selesai bulan ini, "Lengkapi akunmu", lalu nama, username, nomor HP (hanya terlihat pemilik), upload avatar ke bucket `avatars` |
 | `Seller/buka-toko.html` | login | Buka Toko sekali (nama toko, kota asal dari daftar, titik penjemputan, deskripsi → `shop_active = true`) |
 | `Seller/produk.html` | toko aktif | Produk Saya: tab status, cari nama/SKU, filter kategori, paginasi, Edit, Hapus (dialog konfirmasi) |
 | `Seller/tambah-produk.html`, `edit-produk.html` | toko aktif | Form produk + seret-lepas foto (maks. 5, 2 MB, JPG/PNG/WEBP), pratinjau kartu, checklist, Tampilkan / Simpan sebagai Draft |
@@ -591,7 +591,7 @@ Akun tersebut harus keluar lalu masuk lagi agar token barunya membawa role admin
 
 > **Jangan jalankan ulang `supabase/setup.sql` pada proyek yang migrasi mobile-nya sudah dijalankan**: fungsi `checkout`, `seller_balance`, `pay_order`, dan `request_withdrawal` akan kembali ke versi lama (ongkir flat dan simulasi). `setup.sql` hanya untuk proyek Supabase yang masih kosong.
 
-Semua halaman akun memakai kerangka yang sama: navbar (menu, keranjang, avatar; ikon cari produk hanya di halaman Marketplace), sidebar berisi menu akun dan (bila toko sudah dibuka) menu toko, lalu konten. Di layar ≤900px sidebar pindah ke atas dan menunya menjadi baris yang bisa digeser; tabel lebar bisa digeser ke samping.
+Semua halaman akun memakai kerangka yang sama: navbar (menu, wishlist, keranjang, lonceng notifikasi, menu profil; ikon cari produk hanya di halaman Marketplace), sidebar berisi menu akun dan (bila toko sudah dibuka) menu toko, lalu konten. Di layar ≤900px sidebar pindah ke atas dan menunya menjadi baris yang bisa digeser; tabel lebar bisa digeser ke samping.
 
 | Mode | Halaman | Isi |
 |---|---|---|
@@ -599,14 +599,14 @@ Semua halaman akun memakai kerangka yang sama: navbar (menu, keranjang, avatar; 
 | Pembeli | `Marketplace/keranjang.html`, `checkout.html` | Keranjang per toko (tabel `cart_items`), pilih alamat, ongkir per kg dan biaya layanan dari RPC `shipping_quote` + `buyer_fee_quote`, RPC `checkout` membuat satu pesanan per toko |
 | Pembeli | `Account/bayar.html?id=` | Bayar satu pesanan dengan QRIS (Edge Function `create-qris`, `check-payment`): gambar QR, hitung mundur, status lunas otomatis lewat Realtime |
 | Pembeli | `Account/pesanan.html` | Pesanan Saya: tab Semua / Belum Bayar / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; Bayar dengan QRIS, Batalkan, Lacak, Pesanan Diterima, Nilai, Beli Lagi, Ajukan Pengembalian |
-| Pembeli | `Account/lacak.html?id=` | Lacak paket untuk pembeli dan penjual (tabel `shipments`, `shipment_events`): status, nomor pelacakan, kurir, rute, perkiraan tiba, riwayat; diperbarui lewat Realtime |
+| Pembeli | `Account/lacak.html?id=` | Lacak paket untuk pembeli dan penjual (tabel `shipments`, `shipment_events`): status dengan truk per tahap (bukan GPS), nomor pelacakan, kurir, rute, perkiraan tiba, perjalanan, rincian biaya, dan **Pesanan Diterima** untuk pembeli; diperbarui lewat Realtime |
 | Pembeli | `Account/setoran.html` | Setoran Saya (tabel `deposits`, sama dengan aplikasi mobile): catat setoran, foto bukti di bucket privat `deposit-photos`, ringkasan, riwayat |
 | Pembeli | `Account/wishlist.html`, `alamat.html`, `notifikasi.html` | Wishlist, alamat (kota dari daftar 119 kabupaten/kota, pin peta tidak wajib, satu alamat utama), notifikasi otomatis dari trigger database |
 | Penjual | `Seller/ringkasan.html` | Kartu statistik: perlu diproses, dalam pengiriman, selesai & pendapatan bulan ini (setelah biaya admin) |
 | Penjual | `Seller/pesanan-masuk.html` | Tab Perlu Diproses / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; **Proses Pesanan** (paid → packed), **Siap Dijemput Kurir LetCycle** (RPC `mark_ready_for_pickup`) atau **Pakai ekspedisi lain** dengan resi (packed → shipped), Lacak, Detail dengan rincian Subtotal, Biaya admin, dan Kamu terima; badge jumlah di sidebar |
 | Penjual | `Seller/tambah-produk.html`, `edit-produk.html` | Form produk: foto, berat (wajib untuk produk baru), kemasan Kecil/Sedang/Besar/ukuran sendiri, penjelasan berat terhitung, dan perkiraan "kamu terima" setelah biaya admin dari `app_settings` |
 | Penjual | `Seller/saldo.html`, `ulasan.html`, `pengaturan.html` | Saldo tersedia/tertahan + penarikan (Menunggu transfer / Sudah ditransfer / Ditolak; admin mentransfer manual), ulasan pembeli, pengaturan toko + kota asal dan titik penjemputan |
-| Admin | `AdminPanel/index.html` | Statistik: pengguna, toko aktif, produk aktif, pesanan & GMV bulan ini, sengketa |
+| Admin | `AdminPanel/index.html` | Beranda admin: perlu ditangani (penarikan & sengketa, terlama dulu), pengguna, toko, pesanan & nilai transaksi bulan ini, pendapatan bulan ini, aktivitas admin |
 | Admin | `AdminPanel/pengguna.html`, `produk.html`, `pesanan.html` | Tangguhkan/aktifkan akun, turunkan/pulihkan produk (dengan alasan), setujui/tolak pengembalian |
 | Admin | `AdminPanel/penarikan.html` | Tab Menunggu / Selesai, salin nomor rekening, **Sudah Ditransfer** (wajib nomor referensi) atau **Tolak** (wajib alasan); jumlah yang menunggu tampil di sidebar |
 | Admin | `AdminPanel/pendapatan.html` | Biaya admin penjual, biaya layanan pembeli, total, dan pesanan selesai untuk hari ini, 7 hari, bulan ini, dan semua; ongkir dipisah |

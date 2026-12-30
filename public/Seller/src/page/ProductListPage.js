@@ -48,6 +48,7 @@ export class ProductListPage {
         }
         guardStatus.remove();
         document.querySelector("[data-protected-content]").hidden = false;
+        this.#readStatus();
         this.#bindEvents();
         await this.#load();
     }
@@ -55,6 +56,15 @@ export class ProductListPage {
     async #fillCategories() {
         const select = document.querySelector("[data-category-filter]");
         for (const category of await this.#categories.list()) select.append(new Option(category.name, String(category.id)));
+    }
+
+    /** Filter dari tautan, mis. produk.html?status=draft. */
+    #readStatus() {
+        const status = new URLSearchParams(window.location.search).get("status");
+        const tabs = [...document.querySelectorAll("[data-status-tabs] [data-status]")];
+        if (!tabs.some((tab) => tab.dataset.status === status)) return;
+        this.#filter.status = status;
+        tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.status === status)));
     }
 
     #bindEvents() {

@@ -72,11 +72,44 @@
 
     .float-header.is-compact .site-pill {
         height: 58px;
-        max-width: 1120px;
+        max-width: 1200px;
         padding: 0 7px 0 20px;
         border-color: #E1E8DC;
         background-color: rgba(255, 255, 255, 0.96);
         box-shadow: 0 1px 2px rgba(23, 74, 74, 0.08), 0 14px 36px rgba(23, 74, 74, 0.14);
+    }
+
+    .nav-icon {
+        @apply relative grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-teal transition-colors duration-200 hover:bg-[#E8F0E2];
+    }
+
+    /* Lonceng bergoyang sekali saat ada notifikasi yang belum pernah terlihat di browser ini. */
+    .bell-ring {
+        transform-origin: 50% 10%;
+        animation: bell-ring 900ms ease-in-out 400ms 1;
+    }
+
+    @keyframes bell-ring {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+
+        20% {
+            transform: rotate(16deg);
+        }
+
+        40% {
+            transform: rotate(-13deg);
+        }
+
+        60% {
+            transform: rotate(8deg);
+        }
+
+        80% {
+            transform: rotate(-4deg);
+        }
     }
 
     /* Ikon cari yang memanjang ke kiri menjadi kolom; menu tengah bergeser ke dekat logo memberi tempat. */
@@ -139,6 +172,12 @@
         }
     }
 
+    @media (max-width: 350px) {
+        .nav-icon {
+            width: 40px;
+        }
+    }
+
     .float-header .brand > svg {
         transform-origin: 20% 90%;
         transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -190,7 +229,78 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .nav-pop {
+        .nav-pop,
+        .bell-ring {
+            animation: none;
+        }
+    }
+
+    /* Kartu menu samping yang dilipat; menu tertutup tidak bisa dicapai dengan Tab. */
+    .lc-fold {
+        display: grid;
+        grid-template-rows: 0fr;
+        visibility: hidden;
+        transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
+    }
+
+    .lc-fold.is-open {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+
+    .lc-fold > div {
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* Hanya keadaan awal yang ditulis (from): tanpa animasi, isi langsung tampil di keadaan akhirnya. */
+    .lc-rise {
+        animation: lc-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .lc-grow {
+        animation: lc-grow 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lc-ring {
+        animation: lc-ring 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lc-truck {
+        animation: lc-truck 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes lc-rise {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+    }
+
+    @keyframes lc-grow {
+        from {
+            width: var(--from, 0);
+        }
+    }
+
+    @keyframes lc-ring {
+        from {
+            stroke-dashoffset: 100;
+        }
+    }
+
+    @keyframes lc-truck {
+        from {
+            left: var(--from, 0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lc-rise,
+        .lc-grow,
+        .lc-ring,
+        .lc-truck {
             animation: none;
         }
     }
