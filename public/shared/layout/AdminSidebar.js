@@ -4,7 +4,7 @@ import { el, icon } from "../utils/dom.js";
 
 const page = (path) => new URL(path, import.meta.url).href;
 
-/** Menu panel admin dalam tiga kelompok (Moderasi, Konten, Pemantauan). */
+/** Menu panel admin per kelompok. */
 export const ADMIN_MENU = [
     { group: "Pemantauan", items: [
         { key: "home", label: "Statistik", href: page("../../AdminPanel/index.html"), icon: "chart" },
@@ -15,6 +15,12 @@ export const ADMIN_MENU = [
         { key: "users", label: "Kelola Pengguna", href: page("../../AdminPanel/pengguna.html"), icon: "users" },
         { key: "products", label: "Moderasi Produk", href: page("../../AdminPanel/produk.html"), icon: "box" },
         { key: "orders", label: "Pesanan & Sengketa", href: page("../../AdminPanel/pesanan.html"), icon: "clipboard" },
+    ] },
+    { group: "Keuangan & Pengiriman", items: [
+        { key: "withdrawals", label: "Penarikan", href: page("../../AdminPanel/penarikan.html"), icon: "wallet" },
+        { key: "revenue", label: "Pendapatan", href: page("../../AdminPanel/pendapatan.html"), icon: "chart" },
+        { key: "fees", label: "Tarif & Biaya", href: page("../../AdminPanel/tarif.html"), icon: "tag" },
+        { key: "couriers", label: "Kurir", href: page("../../AdminPanel/kurir.html"), icon: "truck" },
     ] },
     { group: "Konten", items: [
         { key: "news", label: "Berita Lingkungan", href: page("../../AdminPanel/berita.html"), icon: "news" },
@@ -48,7 +54,7 @@ export class AdminSidebar {
                 const isActive = item.key === active;
                 const link = el("a", `flex min-h-[42px] items-center gap-3 rounded-[12px] border-l-[3px] px-3 text-[14px] font-semibold tablet:shrink-0 tablet:whitespace-nowrap tablet:rounded-full tablet:border tablet:px-4 ${isActive ? "border-primary bg-[#E8F0E2] text-[#2F6A38] tablet:border-[#C9D8C2]" : "border-transparent text-ink hover:bg-[#F5F7F2] tablet:border-[#E1E8DC] tablet:bg-white"}`, "", { href: item.href, "aria-current": isActive ? "page" : null });
                 link.append(icon(item.icon), el("span", "flex-1", item.label));
-                if (badges[item.key]) link.append(el("span", "grid h-6 min-w-6 place-items-center rounded-[999px] bg-[#C0392B] px-1.5 text-[12px] font-bold text-white", String(badges[item.key])));
+                if (badges[item.key]) link.append(el("span", "grid h-6 min-w-6 place-items-center rounded-[999px] bg-[#C0392B] px-1.5 text-[12px] font-bold text-white", String(badges[item.key]), { "aria-label": `${badges[item.key]} menunggu` }));
                 section.append(link);
             }
             card.append(section);

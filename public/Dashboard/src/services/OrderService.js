@@ -4,7 +4,7 @@ import { Order } from "../models/Order.js";
 import { StorageService } from "./StorageService.js";
 
 /** orders punya dua relasi ke profiles (pembeli & penjual), jadi nama relasinya disebut eksplisit. */
-const ORDER_SELECT = "id,code,status,subtotal,shipping_fee,total,courier,tracking_number,return_reason,pay_deadline,"
+const ORDER_SELECT = "id,code,status,subtotal,shipping_fee,buyer_fee,admin_fee,admin_fee_percent,total,courier,tracking_number,return_reason,pay_deadline,"
     + "paid_at,shipped_at,completed_at,created_at,address_snapshot,buyer_id,seller_id,"
     + "seller:profiles!orders_seller_id_fkey(shop_name,shop_city),buyer:profiles!orders_buyer_id_fkey(full_name),"
     + "order_items(id,product_id,name_snapshot,price_snapshot,image_snapshot,qty),reviews(product_id)";
@@ -37,7 +37,7 @@ const orderId = (value) => {
 /**
  * Pesanan. Membaca lewat REST (RLS: pembeli/penjual/admin), mengubah status HANYA lewat
  * fungsi RPC (POST /rest/v1/rpc/...) sehingga alur status tidak bisa dilompati.
- * Padanan Laravel: OrderController + method khusus (pay, ship, complete) di balik auth:api.
+ * Padanan Laravel: OrderController + method khusus (cancel, ship, complete) di balik auth:api.
  */
 export class OrderService {
     #api;
@@ -59,6 +59,18 @@ export class OrderService {
         return this.#toOrders(await this.#api.get("orders", { query }));
     }
 
+    /** Satu pesanan milik pembeli ini, atau null bila tidak ada / bukan miliknya. */
+    async findForBuyer(id, userId) {
+        const rows = await this.#api.get("orders", { query: { select: ORDER_SELECT, id: `eq.${orderId(id)}`, buyer_id: `eq.${userId}` } });
+        return (await this.#toOrders(rows))[0] ?? null;
+    }
+
+    /** Satu pesanan sebagai pembeli atau penjual (dibatasi RLS), atau null. */
+    async find(id) {
+        const rows = await this.#api.get("orders", { query: { select: ORDER_SELECT, id: `eq.${orderId(id)}` } });
+        return (await this.#toOrders(rows))[0] ?? null;
+    }
+
     /** Semua pesanan (khusus admin; RLS mengizinkan admin membaca semuanya). */
     async listAll({ statuses = null, search = "", limit = 100 } = {}) {
         const query = { select: ORDER_SELECT, order: "created_at.desc", limit };
@@ -70,7 +82,7 @@ export class OrderService {
 
     /** Jumlah pesanan penjual per status (untuk tab & badge). */
     async sellerCounts(sellerId) {
-        const rows = await this.#api.get("orders", { query: { select: "status,subtotal,completed_at", seller_id: `eq.${sellerId}` } });
+        const rows = await this.#api.get("orders", { query: { select: "status,subtotal,admin_fee,completed_at", seller_id: `eq.${sellerId}` } });
         const counts = Object.fromEntries(Object.keys(SELLER_TABS).map((tab) => [tab, 0]));
         for (const [tab, statuses] of Object.entries(SELLER_TABS)) {
             counts[tab] = rows.filter((row) => statuses.includes(row.status)).length;
@@ -80,16 +92,13 @@ export class OrderService {
         return {
             ...counts,
             completedThisMonth: completedThisMonth.length,
-            revenueThisMonth: completedThisMonth.reduce((sum, row) => sum + row.subtotal, 0),
+            revenueThisMonth: completedThisMonth.reduce((sum, row) => sum + row.subtotal - (row.admin_fee ?? 0), 0),
         };
     }
 
     // ----- Aksi (RPC) -----
     async checkout(addressId) {
         return this.#rpc("checkout", { p_address_id: Number(addressId) });
-    }
-    async pay(id) {
-        return this.#rpc("pay_order", { p_order_id: orderId(id) });
     }
     async cancel(id) {
         return this.#rpc("cancel_order", { p_order_id: orderId(id) });

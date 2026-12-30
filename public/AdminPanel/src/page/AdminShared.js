@@ -2,7 +2,7 @@ import { el, icon } from "../../../shared/utils/dom.js";
 
 /** Tabel sederhana bergaya lc-table. cells: string atau Node. */
 export function dataTable(headers, rows, { minWidth = "" } = {}) {
-    const wrapper = el("div", "lc-card overflow-x-auto");
+    const wrapper = el("div", "lc-card overflow-x-auto", "", { tabindex: "0", role: "region", "aria-label": "Tabel data" }); // bisa digeser dengan keyboard
     if (!rows.length) {
         wrapper.append(el("p", "lc-empty", "Belum ada data."));
         return wrapper;

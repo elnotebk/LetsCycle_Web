@@ -3,11 +3,12 @@ import { ShopService } from "../../../Dashboard/src/services/ShopService.js";
 import { FormValidator } from "../../../Dashboard/src/validators/FormValidator.js";
 import { Flash } from "../../../shared/components/Flash.js";
 import { AccountSidebar } from "../../../shared/layout/AccountSidebar.js";
+import { ShopLocationFields } from "./ShopLocationFields.js";
 
 const SUMMARY_URL = new URL("../../ringkasan.html", import.meta.url).href;
 
 /**
- * Pendaftaran toko (sekali): mengisi shop_name, shop_city, shop_description lalu shop_active = true.
+ * Pendaftaran toko (sekali): mengisi lokasi toko, nama, kota, deskripsi, lalu shop_active = true.
  * Setelah toko terdaftar, kartu Toko Saya muncul di sidebar akun.
  */
 export class OpenShopPage {
@@ -15,6 +16,7 @@ export class OpenShopPage {
     #shops;
     #user = null;
     #form = document.getElementById("shop-form");
+    #location = new ShopLocationFields();
 
     constructor(guard = new AuthGuard(), shops = new ShopService()) {
         this.#guard = guard;
@@ -39,7 +41,8 @@ export class OpenShopPage {
             guardStatus.textContent = error.message;
             return;
         }
-        this.#form.elements.shopCity.value = this.#user.shopCity ?? "";
+        document.querySelector("[data-shop-location]").replaceChildren(...this.#location.elements);
+        await this.#location.set(null, this.#user.shopCity ?? "");
         this.#form.addEventListener("submit", (event) => this.#submit(event));
         guardStatus.remove();
         document.querySelector("[data-protected-content]").hidden = false;
@@ -54,12 +57,12 @@ export class OpenShopPage {
         const data = new FormData(this.#form);
         const values = {
             shopName: String(data.get("shopName") ?? "").trim().replace(/\s+/g, " "),
-            shopCity: String(data.get("shopCity") ?? "").trim(),
+            shopCity: this.#location.city,
             shopDescription: String(data.get("shopDescription") ?? "").trim(),
+            location: this.#location.value,
         };
-        const errors = {};
+        const errors = this.#location.errors();
         if (values.shopName.length < 3 || values.shopName.length > 60) errors.shopName = "Nama toko harus 3–60 karakter.";
-        if (values.shopCity.length < 2 || values.shopCity.length > 60) errors.shopCity = "Kota wajib diisi (2–60 karakter).";
         if (values.shopDescription.length > 500) errors.shopDescription = "Deskripsi maksimal 500 karakter.";
         FormValidator.renderErrors(this.#form, errors);
         if (Object.keys(errors).length) return;

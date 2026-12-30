@@ -25,6 +25,11 @@ export class Location {
         return new Location(value);
     }
 
+    /** Form Setoran Saya dengan lokasi ini sudah terpilih (tamu diminta masuk dulu, lalu kembali ke form). */
+    get depositUrl() {
+        return new URL(`../../../Account/setoran.html?catat=1&tps=${this.id}`, import.meta.url).href;
+    }
+
     /** Returns a Google Maps route URL for this location. */
     get directionsUrl() {
         return `https://www.google.com/maps/dir/?api=1&destination=${this.lat},${this.lng}`;

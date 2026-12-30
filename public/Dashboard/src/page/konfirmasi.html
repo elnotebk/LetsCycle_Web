@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#174A4A">
+    <meta name="description" content="Konfirmasi email akun LetCycle.">
+    <title>Konfirmasi Email | LetCycle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../assets/css/app.css">
+    <script type="module" src="ConfirmEmailPage.js"></script>
+</head>
+
+<body class="min-h-screen bg-paper text-ink">
+    <main class="mx-auto grid min-h-screen max-w-[1400px] grid-cols-2 gap-6 p-6 tablet:grid-cols-1 mobile:gap-4 mobile:p-3">
+        <!-- Panel kiri: suasana LetCycle (dekoratif) -->
+        <aside class="relative isolate flex flex-col items-center justify-center gap-7 overflow-hidden rounded-[28px] bg-[linear-gradient(150deg,#174A4A,#2F6A38_55%,#3A7D44)] px-10 py-12 text-white tablet:order-2 tablet:py-10 mobile:rounded-[22px] mobile:px-5" aria-label="Tentang LetCycle">
+            <span class="pointer-events-none absolute -right-28 -top-28 -z-10 h-80 w-80 rounded-full border border-white/15" aria-hidden="true"></span>
+            <span class="pointer-events-none absolute -bottom-32 -left-24 -z-10 h-96 w-96 rounded-full border border-white/10" aria-hidden="true"></span>
+            <a class="inline-flex items-center gap-2 text-[26px] font-extrabold tracking-[-0.5px]" href="../../index.html" aria-label="LetCycle, kembali ke beranda">
+                <svg class="h-6 w-6 text-lime" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+                <span>Let<span class="text-lime">Cycle</span></span>
+            </a>
+            <div class="grid w-full max-w-[500px] grid-cols-[1.4fr_1fr] gap-3 mobile:hidden">
+                <picture class="row-span-2 overflow-hidden rounded-[20px] border-2 border-white/80">
+                    <source srcset="../../assets/dashboard-hero.webp" type="image/webp">
+                    <img class="h-full min-h-[260px] w-full object-cover" src="../../assets/dashboard-gif.gif" alt="">
+                </picture>
+                <img class="h-[130px] w-full rounded-[18px] border border-white/40 object-cover" src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="">
+                <div class="grid content-center gap-1 rounded-[18px] border border-white/25 bg-white/10 p-4">
+                    <span class="text-[12px] text-white/85">Web dan aplikasi mobile</span>
+                    <strong class="font-serif text-[38px] font-normal leading-none">Satu akun</strong>
+                    <span class="text-[12px] text-white/85">untuk setor, belanja, dan berjualan</span>
+                </div>
+            </div>
+            <p class="max-w-[460px] text-center font-serif text-[clamp(26px,2.6vw,34px)] leading-[1.15]">Mulai memilah dari rumah, setor ke titik terdekat.</p>
+        </aside>
+
+        <!-- Form -->
+        <section class="grid place-items-center rounded-[28px] border border-[#E1E8DC] bg-white px-8 py-12 mobile:rounded-[22px] mobile:px-5 mobile:py-9" aria-labelledby="auth-title">
+            <div class="grid w-full max-w-[440px] gap-6">
+                <div class="grid gap-2">
+                    <a class="mb-2 inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-[#2F6A38] hover:underline" href="login.html"><span aria-hidden="true">←</span> Kembali ke halaman masuk</a>
+                    <h1 class="font-serif text-[clamp(38px,4.4vw,54px)] font-normal leading-[1.02] text-teal" id="auth-title">Masukkan kode <em class="text-primary">konfirmasi</em></h1>
+                </div>
+                <div class="grid gap-4" data-missing-email hidden>
+                    <p class="text-[15px] leading-[1.6] text-[#5B6661]">Email yang menunggu konfirmasi tidak ditemukan di tab ini. Masuk dengan akunmu untuk menerima kode baru.</p>
+                    <a class="lc-btn-primary min-h-[52px] w-full text-[15px]" href="login.html">Ke halaman masuk</a>
+                </div>
+                <div class="grid gap-6" data-confirm-content hidden>
+                    <p class="text-[15px] leading-[1.6] text-[#5B6661]">Kami mengirim kode 6 digit ke <strong class="text-ink [overflow-wrap:anywhere]" data-confirm-email></strong>. Ketik atau tempel kodenya di bawah.</p>
+                    <form class="grid gap-4" id="confirm-form" novalidate>
+                        <div class="lc-field">
+                            <label class="lc-label" for="confirm-code">Kode konfirmasi</label>
+                            <input class="lc-input min-h-[56px] text-center text-[24px] font-bold tracking-[0.3em]" id="confirm-code" name="kode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="16" required>
+                            <span class="lc-field-error" id="confirm-code-error" data-field-error="kode"></span>
+                        </div>
+                        <p class="text-center text-[13px] empty:hidden data-[state=error]:rounded-[12px] data-[state=success]:rounded-[12px] data-[state=error]:bg-[#FDF1EF] data-[state=success]:bg-[#E8F0E2] data-[state=error]:px-4 data-[state=success]:px-4 data-[state=error]:py-3 data-[state=success]:py-3 data-[state=error]:font-semibold data-[state=success]:font-semibold data-[state=error]:text-[#C0392B] data-[state=success]:text-[#2F6A38]" data-form-status role="status" aria-live="polite"></p>
+                        <button class="lc-btn-primary min-h-[52px] w-full text-[15px] disabled:cursor-wait" type="submit">Konfirmasi akun</button>
+                    </form>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <button class="min-h-[44px] cursor-pointer text-[14px] font-bold text-[#2F6A38] underline hover:text-teal disabled:cursor-default disabled:text-[#5B6661] disabled:no-underline" type="button" data-resend>Kirim ulang kode</button>
+                        <a class="inline-flex min-h-[44px] items-center text-[14px] font-bold text-[#2F6A38] underline hover:text-teal" href="register.html">Ganti email</a>
+                    </div>
+                    <p class="text-[12px] leading-[1.6] text-[#5B6661]">Tidak menemukan emailnya? Periksa folder spam atau promosi. Kalau emailnya hanya berisi tautan, klik tautan itu; akunmu tetap terkonfirmasi.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+
+</html>

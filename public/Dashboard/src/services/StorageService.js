@@ -22,6 +22,16 @@ export class StorageService {
         return client.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     }
 
+    /** Signed URL untuk bucket privat: { path: url }; berlaku selama `seconds`. */
+    async signedUrls(bucket, paths, seconds) {
+        const list = [...new Set(paths.filter(Boolean))];
+        if (list.length === 0) return {};
+        const client = await this.#clientProvider();
+        const { data, error } = await client.storage.from(bucket).createSignedUrls(list, seconds);
+        if (error) throw StorageService.#translate(error);
+        return Object.fromEntries(data.filter((item) => item.signedUrl).map((item) => [item.path, item.signedUrl]));
+    }
+
     /**
      * Mengunggah file dan mengembalikan path yang tersimpan (data.path).
      * Padanan $request->file('image')->store('programs', 'public').
@@ -70,6 +80,11 @@ export class StorageService {
     /** Path avatar: "<user_id>/avatar-<timestamp>.<ext>". */
     static buildAvatarPath(userId, file) {
         return `${userId}/avatar-${Date.now()}.${StorageService.extensionOf(file)}`;
+    }
+
+    /** Path foto bukti setoran (bucket privat deposit-photos), sama dengan aplikasi mobile. */
+    static buildDepositPath(userId, file) {
+        return `${userId}/deposit-${StorageService.#uuid()}.${StorageService.extensionOf(file)}`;
     }
 
     /** Path gambar berita (bucket news-images, hanya admin): "<uuid>.<ext>". */

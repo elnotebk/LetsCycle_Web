@@ -20,7 +20,10 @@ export class ServiceError extends Error {
 /** Pesan untuk kode galat Supabase Auth (error.code dari supabase-js v2). */
 const AUTH_MESSAGES = {
     invalid_credentials: [401, "Email atau password salah."],
-    email_not_confirmed: [401, "Email belum dikonfirmasi. Buka tautan konfirmasi di kotak masuk email Anda."],
+    email_not_confirmed: [401, "Email belum dikonfirmasi. Masukkan kode yang dikirim ke email Anda."],
+    // Supabase memakai otp_expired untuk kode yang salah maupun yang sudah kedaluwarsa.
+    otp_expired: [422, "Kode salah atau sudah kedaluwarsa. Periksa lagi, atau kirim ulang kode."],
+    otp_disabled: [403, "Konfirmasi dengan kode sedang dinonaktifkan. Gunakan tautan di email Anda."],
     user_already_exists: [409, "Email sudah terdaftar. Silakan masuk."],
     email_exists: [409, "Email sudah terdaftar. Silakan masuk."],
     weak_password: [422, "Password terlalu lemah. Gunakan minimal 8 karakter yang sulit ditebak."],

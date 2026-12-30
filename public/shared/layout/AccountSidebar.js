@@ -1,4 +1,5 @@
 import { STORAGE_BUCKETS } from "../../Dashboard/src/config/supabase.js";
+import { CourierService } from "../../Dashboard/src/services/CourierService.js";
 import { StorageService } from "../../Dashboard/src/services/StorageService.js";
 import { el, icon } from "../utils/dom.js";
 
@@ -9,6 +10,7 @@ export const MENUS = {
     account: [
         { key: "account", label: "Akun Saya", href: page("../../Account/akun.html"), icon: "user" },
         { key: "orders", label: "Pesanan Saya", href: page("../../Account/pesanan.html"), icon: "clipboard" },
+        { key: "deposits", label: "Setoran Saya", href: page("../../Account/setoran.html"), icon: "leaf" },
         { key: "wishlist", label: "Wishlist", href: page("../../Account/wishlist.html"), icon: "heart" },
         { key: "addresses", label: "Alamat Saya", href: page("../../Account/alamat.html"), icon: "pin" },
         { key: "notifications", label: "Notifikasi", href: page("../../Account/notifikasi.html"), icon: "bell" },
@@ -23,6 +25,8 @@ export const MENUS = {
         { key: "settings", label: "Pengaturan Toko", href: page("../../Seller/pengaturan.html"), icon: "settings" },
     ],
 };
+/** Hanya untuk kurir aktif selama pembayaran masih mode uji (lihat CourierService.access). */
+const COURIER_ITEM = { key: "courier", label: "Mode Kurir (Uji)", href: page("../../Kurir/index.html"), icon: "truck" };
 const OPEN_SHOP_URL = page("../../Seller/buka-toko.html");
 
 /**
@@ -49,8 +53,9 @@ export class AccountSidebar {
         const avatarUrl = await this.#storage.getPublicUrl(STORAGE_BUCKETS.avatars, user.avatarPath).catch(() => null);
 
         const accountCard = el("div", "lc-card grid gap-3 p-4");
-        accountCard.append(this.#accountIdentity(user, avatarUrl), this.#label("Akun Saya"),
-            this.#menu(MENUS.account, section === "account" ? active : "", badges, "Menu akun"));
+        const accountActive = section === "account" ? active : "";
+        const accountMenu = this.#menu(MENUS.account, accountActive, badges, "Menu akun");
+        accountCard.append(this.#accountIdentity(user, avatarUrl), this.#label("Akun Saya"), accountMenu);
         const cards = [accountCard];
 
         if (user.shopActive) {
@@ -62,6 +67,10 @@ export class AccountSidebar {
             cards.push(this.#openShopPromo());
         }
         this.#root.replaceChildren(...cards);
+        // Menyusul tanpa menahan halaman; gagal diperiksa = menu tidak ditampilkan.
+        new CourierService().access()
+            .then(({ allowed }) => allowed && accountMenu.append(this.#link(COURIER_ITEM, accountActive, badges)))
+            .catch(() => {});
     }
 
     #accountIdentity(user, avatarUrl) {
@@ -95,16 +104,18 @@ export class AccountSidebar {
 
     #menu(items, active, badges, label) {
         const nav = el("nav", "grid gap-1 tablet:-mx-1 tablet:flex tablet:overflow-x-auto tablet:px-1 tablet:pb-1", "", { "aria-label": label });
-        for (const item of items) {
-            const isActive = item.key === active;
-            const link = el("a", `flex min-h-[44px] items-center gap-3 rounded-[12px] border-l-[3px] px-3 text-[14px] font-semibold tablet:shrink-0 tablet:whitespace-nowrap tablet:rounded-full tablet:border tablet:px-4 ${isActive
-                ? "border-primary bg-[#E8F0E2] text-[#2F6A38] tablet:border-[#C9D8C2]"
-                : "border-transparent text-ink hover:bg-[#F5F7F2] tablet:border-[#E1E8DC] tablet:bg-white"}`, "", { href: item.href, "aria-current": isActive ? "page" : null });
-            link.append(icon(item.icon), el("span", "flex-1", item.label));
-            if (badges[item.key]) link.append(el("span", "lc-badge bg-[#C0392B]", String(badges[item.key]), { "aria-label": `${badges[item.key]} baru` }));
-            nav.append(link);
-        }
+        nav.append(...items.map((item) => this.#link(item, active, badges)));
         return nav;
+    }
+
+    #link(item, active, badges) {
+        const isActive = item.key === active;
+        const link = el("a", `flex min-h-[44px] items-center gap-3 rounded-[12px] border-l-[3px] px-3 text-[14px] font-semibold tablet:shrink-0 tablet:whitespace-nowrap tablet:rounded-full tablet:border tablet:px-4 ${isActive
+            ? "border-primary bg-[#E8F0E2] text-[#2F6A38] tablet:border-[#C9D8C2]"
+            : "border-transparent text-ink hover:bg-[#F5F7F2] tablet:border-[#E1E8DC] tablet:bg-white"}`, "", { href: item.href, "aria-current": isActive ? "page" : null });
+        link.append(icon(item.icon), el("span", "flex-1", item.label));
+        if (badges[item.key]) link.append(el("span", "lc-badge bg-[#C0392B]", String(badges[item.key]), { "aria-label": `${badges[item.key]} baru` }));
+        return link;
     }
 
     #openShopPromo() {

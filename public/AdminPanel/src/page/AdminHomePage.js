@@ -1,3 +1,4 @@
+import { AdminFinanceService } from "../../../Dashboard/src/services/AdminFinanceService.js";
 import { AdminService } from "../../../Dashboard/src/services/AdminService.js";
 import { statCard } from "../../../Seller/src/page/SellerShared.js";
 import { ADMIN_MENU } from "../../../shared/layout/AdminSidebar.js";
@@ -17,7 +18,7 @@ class AdminHomePage {
         stats.append(PageKit.loading(1));
         this.#kit.body.append(stats);
         try {
-            const [data, logs] = await Promise.all([this.#admin.stats(), this.#admin.logs(6)]);
+            const [data, logs, waiting] = await Promise.all([this.#admin.stats(), this.#admin.logs(6), new AdminFinanceService().waitingWithdrawals().catch(() => 0)]);
             await this.#kit.refreshSidebar({ orders: data.pendingReturns });
             stats.replaceChildren(
                 statCard({ label: "Pengguna terdaftar", value: number(data.users), note: `${data.suspended} ditangguhkan`, iconName: "users", tone: "teal" }),
@@ -28,7 +29,7 @@ class AdminHomePage {
                 statCard({ label: "Sengketa menunggu", value: number(data.pendingReturns), note: "Pengajuan pengembalian", iconName: "alert", tone: data.pendingReturns ? "red" : "yellow" }),
             );
 
-            this.#kit.body.append(manageGrid(data));
+            this.#kit.body.append(manageGrid(data, waiting));
 
             const recent = el("section", "lc-card lc-card-body grid gap-3");
             const head = el("div", "flex flex-wrap items-center justify-between gap-3");
@@ -55,13 +56,17 @@ const DESCRIPTIONS = {
     users: ["Cari pengguna, lihat role, tangguhkan atau aktifkan kembali akun.", "Kelola"],
     products: ["Turunkan produk yang melanggar beserta alasannya, atau pulihkan.", "Moderasi"],
     orders: ["Pantau semua pesanan, putuskan retur, dan beri catatan admin.", "Lihat pesanan"],
+    withdrawals: ["Transfer saldo penjual, catat referensinya, atau tolak dengan alasan.", "Proses penarikan"],
+    revenue: ["Biaya admin dan biaya layanan per periode, terpisah dari ongkir.", "Lihat pendapatan"],
+    fees: ["Ubah tarif ongkir per kg, biaya admin, dan biaya layanan.", "Atur tarif"],
+    couriers: ["Cari pengguna, lalu aktifkan atau nonaktifkan sebagai kurir.", "Kelola kurir"],
     news: ["Tulis, simpan draft, dan terbitkan berita yang tampil di Beranda.", "Tulis berita"],
     tps: ["Tambah TPS dan bank sampah: alamat, koordinat, jam buka, jenis sampah.", "Kelola lokasi"],
     categories: ["Atur jenis sampah, harga per kg, dan kategori produk Marketplace.", "Atur harga"],
 };
 
 /** "Yang bisa kamu kelola": pintasan ke semua menu admin, dikelompokkan seperti sidebar. */
-function manageGrid(data) {
+function manageGrid(data, waiting) {
     const section = el("section", "lc-card lc-card-body grid gap-5", "", { "aria-labelledby": "manage-title" });
     section.append(el("h2", "font-serif text-[clamp(28px,3vw,36px)] font-normal leading-none text-teal", "Yang bisa kamu kelola", { id: "manage-title" }));
     for (const { group, items } of ADMIN_MENU) {
@@ -74,7 +79,8 @@ function manageGrid(data) {
             const badge = el("span", "lc-stat-icon h-10 w-10 bg-[#E8F0E2] text-[#2F6A38]");
             badge.append(icon(item.icon, "h-[18px] w-[18px]"));
             const body = el("span", "grid gap-1");
-            const label = item.key === "orders" && data.pendingReturns ? `${data.pendingReturns} sengketa` : cta;
+            const label = item.key === "orders" && data.pendingReturns ? `${data.pendingReturns} sengketa`
+                : item.key === "withdrawals" && waiting ? `${waiting} menunggu` : cta;
             body.append(el("strong", "text-[15px] text-ink", item.label), el("span", "text-[13px] leading-[1.5] text-[#5B6661]", text), el("span", "text-[13px] font-bold text-[#2F6A38]", `${label} →`));
             card.append(badge, body);
             grid.append(card);

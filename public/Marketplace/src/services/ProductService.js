@@ -4,14 +4,14 @@ import { StorageService } from "../../../Dashboard/src/services/StorageService.j
 import { PRODUCT_STATUSES, Product } from "../models/Product.js";
 
 /** Kolom produk + kategori + toko penjual + foto galeri (relasi lewat foreign key). */
-const PRODUCT_SELECT = "id,name,sku,description,price,stock,weight_gram,status,takedown_reason,image_path,seller_id,category_id,created_at,"
+const PRODUCT_SELECT = "id,name,sku,description,price,stock,weight_gram,length_cm,width_cm,height_cm,status,takedown_reason,image_path,seller_id,category_id,created_at,"
     + "product_categories!inner(id,name,slug),"
     // Nama relasi wajib disebut: products juga terhubung ke profiles lewat cart_items (pembeli),
     // tanpa petunjuk ini Supabase membalas 300 PGRST201 "more than one relationship".
     + "profiles!products_seller_id_fkey(full_name,shop_name,shop_city),product_images(path,position)";
 const RETURN_ROWS = { Prefer: "return=representation" };
 const MAX_SEARCH_LENGTH = 60;
-const WRITABLE = ["category_id", "name", "sku", "description", "price", "stock", "weight_gram", "status", "image_path"];
+const WRITABLE = ["category_id", "name", "sku", "description", "price", "stock", "weight_gram", "length_cm", "width_cm", "height_cm", "status", "image_path"];
 
 /**
  * CRUD produk lewat REST API Supabase (PostgREST) memakai ApiClient, bukan supabase.from().
@@ -36,8 +36,8 @@ export class ProductService {
      * Katalog Marketplace: hanya produk aktif, filter kategori (slug) dan nama di server.
      * Padanan: Product::where('status','active')->whereHas('category', ...)->where('name','ilike',...)->latest()->get().
      */
-    async list({ category = "all", search = "", seller = "" } = {}) {
-        const query = { select: PRODUCT_SELECT, status: "eq.active", order: "created_at.desc" };
+    async list({ category = "all", search = "", seller = "", limit = null } = {}) {
+        const query = { select: PRODUCT_SELECT, status: "eq.active", order: "created_at.desc", limit };
         if (category !== "all") {
             if (!/^[a-z0-9-]{2,50}$/.test(category)) throw new ApiError("Kategori tidak dikenal.", { status: 422 });
             query["product_categories.slug"] = `eq.${category}`; // filter lewat tabel relasi

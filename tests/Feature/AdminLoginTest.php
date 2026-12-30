@@ -83,7 +83,7 @@ class AdminLoginTest extends TestCase
     {
         $csp = $this->get('/admin/login')->headers->get('Content-Security-Policy');
 
-        $this->assertStringContainsString("connect-src 'self' https://plnajhhocslogobtsext.supabase.co;", $csp);
+        $this->assertStringContainsString("connect-src 'self' https://plnajhhocslogobtsext.supabase.co wss://plnajhhocslogobtsext.supabase.co;", $csp);
         $this->assertStringContainsString('https://cdn.jsdelivr.net', $csp);
         $this->assertStringContainsString('https://plnajhhocslogobtsext.supabase.co', $csp);
     }

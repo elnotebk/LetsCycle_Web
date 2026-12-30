@@ -90,8 +90,18 @@ export class LocationListComponent {
         phone.addEventListener("click", (event) => event.stopPropagation());
         phone.append(this.#icon("☎"), document.createTextNode(location.telepon));
 
+        const deposit = document.createElement("a");
+        deposit.className = "inline-flex min-h-[44px] w-fit items-center text-[13px] font-bold text-[#2F6A38] hover:underline";
+        deposit.href = location.depositUrl;
+        deposit.textContent = "Catat setoran di sini";
+        const depositHint = document.createElement("span");
+        depositHint.className = "sr-only";
+        depositHint.textContent = `: ${location.nama}`;
+        deposit.append(depositHint);
+
         item.append(title, directions, address);
         if (location.telepon) item.append(phone);
+        item.append(deposit);
         return item;
     }
 

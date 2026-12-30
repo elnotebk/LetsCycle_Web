@@ -6,6 +6,7 @@ export const PRODUCT_LIMITS = Object.freeze({
     priceMax: 100_000_000,
     stockMax: 100_000,
     weightMax: 100_000,
+    sizeMax: 300,
 });
 
 /**
@@ -14,8 +15,11 @@ export const PRODUCT_LIMITS = Object.freeze({
  * Database tetap memeriksa ulang lewat CHECK constraint.
  */
 export class ProductValidator {
-    /** @returns {{ values: object, errors: Record<string,string> }} */
-    static validate(formData) {
+    /**
+     * @param {{ requireWeight?: boolean }} options berat wajib untuk produk baru; produk lama boleh tetap kosong
+     * @returns {{ values: object, errors: Record<string,string> }}
+     */
+    static validate(formData, { requireWeight = false } = {}) {
         const text = (name) => String(formData.get(name) ?? "").trim();
         const errors = {};
 
@@ -44,6 +48,18 @@ export class ProductValidator {
             errors.weight_gram = "Berat harus angka bulat antara 1 dan 100.000 gram.";
         }
 
+        if (weightText === "" && requireWeight) errors.weight_gram = "Isi berat produk supaya ongkir bisa dihitung.";
+
+        // Ukuran kemasan: isi ketiganya atau kosongkan semua (sama dengan CHECK constraint).
+        const sizes = ["length_cm", "width_cm", "height_cm"].map(text);
+        const [length, width, height] = sizes.map((value) => ProductValidator.#integer(value));
+        if (sizes.some(Boolean)) {
+            if (!sizes.every(Boolean)) errors.length_cm = "Isi panjang, lebar, dan tinggi sekaligus, atau kosongkan ketiganya.";
+            else if ([length, width, height].some((size) => size === null || size < 1 || size > PRODUCT_LIMITS.sizeMax)) {
+                errors.length_cm = "Panjang, lebar, dan tinggi harus angka bulat 1–300 cm.";
+            }
+        }
+
         const sku = text("sku").toUpperCase();
         if (sku && !/^[A-Z0-9-]{1,30}$/.test(sku)) errors.sku = "SKU hanya huruf, angka, dan tanda minus (maks. 30).";
 
@@ -59,6 +75,9 @@ export class ProductValidator {
                 price,
                 stock,
                 weight_gram: weight,
+                length_cm: length,
+                width_cm: width,
+                height_cm: height,
                 sku: sku || null,
                 description,
             },

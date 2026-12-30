@@ -1,15 +1,23 @@
 # LetCycle
 
-LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari lokasi penukaran sampah dan menjelajahi produk di marketplace. Antarmuka web dibuat dengan HTML, Tailwind CSS, dan JavaScript; backend-nya memakai **Laravel** dengan database **SQLite** (bisa dipindah ke MySQL), dan menyediakan API JSON untuk data serta interaksi pengguna.
+LetCycle adalah aplikasi web bertema daur ulang: mencatat setoran sampah, mencari titik penukaran, serta membeli dan menjual produk daur ulang. Halaman web dibuat dengan HTML, Tailwind CSS, dan JavaScript, lalu memakai **Supabase** (database, akun, penyimpanan foto) yang **sama dengan aplikasi mobile LetCycle**. **Laravel** menyajikan halamannya dan tetap menyimpan materi kuliah: Kelola Produk (`/admin/products`) dan REST API `/api/v1` dengan database SQLite.
 
 ## Fitur
 
-- Halaman utama dan formulir daftar serta masuk memakai **Supabase Auth** (JWT), plus halaman terlindungi **Profil** dan **Jual Produk**.
-- Pencarian lokasi penukaran sampah berdasarkan kata kunci dan kota, dilengkapi peta.
-- Katalog produk marketplace dari tabel `products` di **Supabase** (REST API, filter kategori dan pencarian di server).
-- Keranjang belanja dan daftar favorit (wishlist) untuk pengguna yang sudah masuk (disimpan di browser, terpisah per akun).
+Web dan aplikasi mobile (data yang sama):
+
+- **Akun:** daftar dengan kode konfirmasi 6 digit di email (tautan di email tetap berlaku), masuk, profil, notifikasi.
+- **Setoran sampah:** catat setoran beserta foto bukti, perkiraan nilai, riwayat; titik penukaran di peta.
+- **Belanja:** katalog, keranjang, wishlist, ongkir per kg sesuai kota, biaya layanan, bayar **QRIS** (Midtrans, mode uji), lacak paket.
+- **Penjual:** produk dengan berat dan kemasan, pesanan masuk, jemput Kurir LetCycle atau ekspedisi lain, saldo setelah biaya admin, penarikan.
+- **Admin:** statistik, pengguna, moderasi, sengketa, penarikan, pendapatan, tarif & biaya, kurir, berita, titik penukaran, laporan CSV, log.
+- Harga, ongkir, biaya, total, status bayar, dan saldo selalu dihitung database.
+- **Kurir:** Mode Kurir yang utama ada di aplikasi mobile. Di web ada versi sederhana **khusus uji coba** (`Kurir/`), hanya untuk kurir aktif selama pembayaran dalam mode uji.
+
+Materi Laravel (Minggu 9–11):
+
 - **Kelola Produk** (CRUD: tambah, lihat, ubah, hapus) di `/admin/products` untuk katalog Laravel (`/api/products` dan `/api/v1/products`).
-- API Laravel untuk autentikasi, lokasi, produk, keranjang, dan wishlist.
+- API Laravel untuk autentikasi, lokasi, produk, keranjang, dan wishlist (tidak lagi dipakai halaman web).
 - **API RESTful produk** di `/api/v1/products` (GET, POST, PUT/PATCH, DELETE) dengan validasi dan respons JSON, diamankan dengan **JWT** (login API, `Authorization: Bearer`); koleksi Postman ada di `postman/`.
 
 ## Teknologi
@@ -18,7 +26,9 @@ LetCycle adalah aplikasi web bertema daur ulang yang membantu pengguna mencari l
 - **SQLite** (`database/database.sqlite`) sebagai database bawaan; cara pindah ke MySQL ada di bagian [Database](#database-sqlite-dan-pindah-ke-mysql-xampp).
 - HTML dan CSS dengan Tailwind CSS 3 (dibangun lewat Tailwind CLI, bukan Vite).
 - JavaScript ES modules untuk interaksi halaman dan komunikasi API.
-- **Supabase** (Auth, Postgres dengan Row Level Security) untuk akun pengguna web, lewat `@supabase/supabase-js` v2 dari CDN. Skema yang sama dipakai aplikasi mobile.
+- **Supabase**: Auth, Postgres dengan Row Level Security dan fungsi RPC, Storage, Realtime, dan Edge Functions, lewat REST API dan `@supabase/supabase-js` v2 dari CDN. Dipakai bersama aplikasi mobile.
+- **Midtrans** (QRIS, sandbox) lewat Edge Function; kuncinya tidak pernah ada di web.
+- **Leaflet** dan OpenStreetMap untuk peta.
 
 ## Menjalankan aplikasi
 
@@ -38,7 +48,11 @@ npm start
 
 > Jika `composer install` berhenti dengan pesan `ext-sodium is missing`: paket JWT menarik `lcobucci/jwt` yang mendeklarasikan ekstensi `sodium`. Aktifkan `extension=sodium` di `php.ini` (di Laragon: menu PHP, Extensions, centang `sodium`), atau jalankan `composer install --ignore-platform-req=ext-sodium`. Opsi kedua aman untuk LetCycle karena token memakai algoritma HS256 yang tidak membutuhkan sodium.
 
-Sekali saja untuk proyek Supabase: buka Supabase Dashboard, **SQL Editor**, tempel seluruh isi `supabase/setup.sql`, lalu **Run** (detail di bagian [Minggu 11 (lanjutan)](#minggu-11-lanjutan--supabase-auth-fase-a)).
+Halaman web langsung terhubung ke proyek Supabase LetCycle yang sudah siap; tidak ada SQL yang perlu dijalankan.
+
+Hanya bila memakai proyek Supabase **baru yang masih kosong**: buka Supabase Dashboard, **SQL Editor**, tempel seluruh isi `supabase/setup.sql`, lalu **Run** (detail di bagian [Minggu 11 (lanjutan)](#minggu-11-lanjutan--supabase-auth-fase-a)).
+
+> **Jangan jalankan ulang `supabase/setup.sql` pada proyek yang migrasi mobile-nya sudah dijalankan**: fungsi `checkout`, `seller_balance`, `pay_order`, dan `request_withdrawal` akan kembali ke versi lama (ongkir flat dan simulasi). Lihat [Migrasi bersama aplikasi mobile](#migrasi-bersama-aplikasi-mobile).
 
 Buka [http://127.0.0.1:3000](http://127.0.0.1:3000). Halaman utama mengarahkan pengguna ke dashboard LetCycle. `npm start` menjalankan `php artisan serve --host=127.0.0.1 --port=3000`.
 
@@ -63,7 +77,18 @@ Perintah yang sering dipakai:
 
 Akun ini tersimpan di database Laravel dan dipakai untuk halaman Kelola Produk (`/admin/login`) serta REST API `/api/v1` (JWT Laravel).
 
-Akun pengguna web (halaman Masuk/Daftar, Profil, Jual Produk, keranjang, wishlist) dikelola **Supabase Auth**: buat lewat halaman Daftar, lalu klik tautan konfirmasi di email.
+Akun itu **tidak bisa** dipakai di halaman Masuk web.
+
+**Akun demo web (Supabase).** Akunnya tidak dibuat otomatis dan kata sandinya tidak ditulis di repo. Buat sendiri lewat halaman Daftar dengan email yang benar-benar bisa dibuka, lalu masukkan kode 6 digit dari email. Akun yang sama bisa dipakai di mobile. Untuk mencoba semua alur, siapkan empat akun:
+
+| Akun | Cara menyiapkan |
+|---|---|
+| Pembeli | Daftar, lalu isi **Alamat Saya** |
+| Penjual | Daftar, lalu **Buka Toko** dan tambah produk |
+| Kurir | Daftar, lalu diaktifkan admin di `AdminPanel/kurir.html`; tugasnya dibuka di aplikasi mobile, atau di web lewat menu **Mode Kurir (Uji)** |
+| Admin | Daftar, lalu jalankan SQL di bagian [role admin/user](#supabase-lanjutan--toko-upload-foto-dan-role-adminuser), keluar, dan masuk lagi |
+
+> Email bawaan Supabase dibatasi beberapa email per jam. Bila email hanya berisi tautan tanpa kode, templatnya belum diganti (lihat `docs/setup-email.md` di repo mobile); klik tautannya, hasilnya sama.
 
 ## Database: SQLite dan pindah ke MySQL (XAMPP)
 
@@ -138,7 +163,8 @@ public/
 data/               Data awal lokasi dan produk (sumber seeder)
 tests/Feature/      Tes otomatis API, API RESTful produk, dan CRUD
 postman/            Koleksi Postman untuk /api/v1/products
-supabase/setup.sql  Skema, trigger, dan RLS Supabase (jalankan di SQL Editor)
+supabase/setup.sql  Skema, trigger, dan RLS Supabase (sekali, hanya untuk proyek kosong)
+supabase/migrations/ Salinan migrasi mobile (dokumentasi, sudah dijalankan)
 week5-procedural/   Jejak materi Minggu 5 (PHP prosedural)
 .env.example        Contoh konfigurasi; salin menjadi .env
 ```
@@ -431,15 +457,15 @@ Publishable key **boleh** ada di browser: ia hanya menandai aplikasi, sedangkan 
 **Langkah di Supabase Dashboard** (sekali saja):
 
 1. **SQL Editor** → New query → tempel seluruh isi `supabase/setup.sql` → **Run**. Cek di **Table Editor** bahwa tabel `profiles` muncul dengan label RLS aktif.
-2. **Authentication → Sign In / Providers → Email**: pastikan Email aktif. "Confirm email" boleh tetap aktif (pengguna harus klik tautan di email sebelum bisa masuk).
+2. **Authentication → Sign In / Providers → Email**: pastikan Email aktif. "Confirm email" boleh tetap aktif (pengguna memasukkan kode atau mengklik tautan di email sebelum bisa masuk).
 3. **Authentication → URL Configuration**: isi **Site URL** `http://127.0.0.1:3000`, lalu tambahkan **Redirect URLs** `http://127.0.0.1:3000/**` dan `http://127.0.0.1:5500/**` (Live Server). Tanpa ini, tautan konfirmasi email tidak kembali ke LetCycle.
 
 **Checklist uji manual Fase A:**
 
-- [ ] Daftar akun baru → muncul "Pendaftaran berhasil. Buka email Anda..." → klik tautan di email → kembali ke halaman Masuk dan langsung masuk.
+- [ ] Daftar akun baru → muncul halaman kode → ketik 6 digit dari email → langsung masuk. Cara lain: klik tautan di email → kembali ke halaman Masuk dan langsung masuk.
 - [ ] Di Table Editor, tabel `profiles` berisi baris baru dengan `full_name` sesuai nama yang didaftarkan.
 - [ ] Daftar lagi dengan email yang sama → "Email sudah terdaftar. Silakan masuk." di kolom email.
-- [ ] Masuk dengan password benar → navbar menampilkan nama dan avatar inisial; menu berisi Profil Saya, Jual Produk, Keluar.
+- [ ] Masuk dengan password benar → navbar menampilkan avatar inisial (nama ada di menunya); menu berisi Profil Saya, Jual Produk, Keluar.
 - [ ] Masuk dengan password salah → "Email atau password salah."
 - [ ] DevTools → Application → Local Storage → kunci `sb-plnajhhocslogobtsext-auth-token` berisi `access_token`; tempel ke jwt.io untuk melihat header, payload (`sub`, `email`, `exp`, `role`), dan signature.
 - [ ] Keluar → navbar kembali ke Masuk/Daftar; kunci di Local Storage terhapus.
@@ -488,7 +514,7 @@ Berkas:
 
 **Langkah di Supabase Dashboard:**
 
-1. **SQL Editor** → jalankan seluruh `supabase/setup.sql`, lalu `supabase/seed.sql` (keduanya aman diulang). Cek **Table Editor**: `product_categories` berisi 5 kategori, dan **Storage** berisi bucket `product-images`, `avatars`, dan `news-images` (Public). Produk muncul setelah penjual menambahkannya (lihat bagian berikut).
+1. **SQL Editor** → jalankan seluruh `supabase/setup.sql`, lalu `supabase/seed.sql` (hanya untuk proyek yang masih kosong). Cek **Table Editor**: `product_categories` berisi 5 kategori, dan **Storage** berisi bucket `product-images`, `avatars`, dan `news-images` (Public). Produk muncul setelah penjual menambahkannya (lihat bagian berikut).
 2. **Authentication → URL Configuration**: **Site URL** = origin yang dipakai untuk membuka LetCycle, mis. `http://127.0.0.1:3000`. **Redirect URLs**: tambahkan `http://127.0.0.1:3000/**`, `http://127.0.0.1:5500/**`, dan `http://localhost:5500/**`. `127.0.0.1` dan `localhost` dianggap origin berbeda, jadi daftarkan keduanya bila keduanya dipakai.
 3. CORS REST API tidak perlu diatur: Supabase sudah mengizinkan semua origin untuk `rest/v1`. Keamanan data dijaga RLS dan JWT, bukan CORS.
 
@@ -526,7 +552,7 @@ Berkas:
 
 Satu akun bisa menjadi **pembeli sekaligus penjual**. Role sistem hanya dua: `admin` dan `user`, disimpan di `auth.users.raw_app_meta_data.role` (muncul di JWT sebagai `app_metadata.role`, tidak bisa diubah pengguna sendiri). Pemetaan lengkap materi Laravel → Supabase ada di [`docs/mapping-laravel-supabase.md`](docs/mapping-laravel-supabase.md).
 
-**Menyiapkan database:** jalankan `supabase/setup.sql` lalu `supabase/seed.sql` di SQL Editor (aman diulang). Skema mencakup profil + toko, kategori, produk + foto (maks. 5), alamat, keranjang, pesanan (alur status lewat fungsi RPC), ulasan, berita, lokasi TPS, kategori sampah, dan log admin. Semua tabel memakai RLS.
+**Menyiapkan database:** jalankan `supabase/setup.sql` lalu `supabase/seed.sql` di SQL Editor (hanya untuk proyek yang masih kosong). Skema mencakup profil + toko, kategori, produk + foto (maks. 5), alamat, keranjang, pesanan (alur status lewat fungsi RPC), ulasan, berita, lokasi TPS, kategori sampah, dan log admin. Semua tabel memakai RLS.
 
 **Akun demo:** daftar dua akun lewat halaman Daftar (mis. `admin@letcycle.test` dan `user@letcycle.test`), konfirmasi emailnya, lalu jadikan salah satunya admin:
 
@@ -541,7 +567,7 @@ Akun tersebut harus keluar lalu masuk lagi agar token barunya membawa role admin
 | Halaman | Guard | Isi |
 |---|---|---|
 | `Account/akun.html` | login | Akun Saya: nama, username, nomor HP (hanya terlihat pemilik), upload avatar ke bucket `avatars` |
-| `Seller/buka-toko.html` | login | Buka Toko sekali (nama toko, kota, deskripsi → `shop_active = true`) |
+| `Seller/buka-toko.html` | login | Buka Toko sekali (nama toko, kota asal dari daftar, titik penjemputan, deskripsi → `shop_active = true`) |
 | `Seller/produk.html` | toko aktif | Produk Saya: tab status, cari nama/SKU, filter kategori, paginasi, Edit, Hapus (dialog konfirmasi) |
 | `Seller/tambah-produk.html`, `edit-produk.html` | toko aktif | Form produk + seret-lepas foto (maks. 5, 2 MB, JPG/PNG/WEBP), pratinjau kartu, checklist, Tampilkan / Simpan sebagai Draft |
 | `AdminPanel/index.html` | role admin | Beranda panel admin (menu lengkap dibangun di fase berikutnya) |
@@ -563,36 +589,61 @@ Akun tersebut harus keluar lalu masuk lagi agar token barunya membawa role admin
 
 ### Fitur lengkap: pembeli, penjual, admin, konten (Fase 5–8)
 
-> Setelah memperbarui kode, **jalankan ulang `supabase/setup.sql` lalu `supabase/seed.sql`** di SQL Editor (aman diulang, data lama tetap). Versi ini menambah status `paid`, tabel `wishlists`, `notifications`, `withdrawals`, fungsi `process_order`, `seller_balance`, `request_withdrawal`, dan kolom `tps_locations.phone`.
+> **Jangan jalankan ulang `supabase/setup.sql` pada proyek yang migrasi mobile-nya sudah dijalankan**: fungsi `checkout`, `seller_balance`, `pay_order`, dan `request_withdrawal` akan kembali ke versi lama (ongkir flat dan simulasi). `setup.sql` hanya untuk proyek Supabase yang masih kosong.
 
-Semua halaman akun memakai kerangka yang sama: navbar (menu, cari produk, pill mode, keranjang, avatar), sidebar 250px dengan sakelar **Pembeli | Penjual**, lalu konten. Di layar ≤900px sidebar pindah ke atas dan menunya menjadi baris yang bisa digeser; tabel lebar bisa digeser ke samping.
+Semua halaman akun memakai kerangka yang sama: navbar (menu, keranjang, avatar; ikon cari produk hanya di halaman Marketplace), sidebar berisi menu akun dan (bila toko sudah dibuka) menu toko, lalu konten. Di layar ≤900px sidebar pindah ke atas dan menunya menjadi baris yang bisa digeser; tabel lebar bisa digeser ke samping.
 
 | Mode | Halaman | Isi |
 |---|---|---|
 | Pembeli | `Marketplace/produk.html?id=` | Detail produk: galeri, toko, stok, jumlah, keranjang, wishlist, ulasan |
-| Pembeli | `Marketplace/keranjang.html`, `checkout.html` | Keranjang per toko (tabel `cart_items`), pilih alamat, RPC `checkout` membuat satu pesanan per toko (ongkir flat Rp9.000) |
-| Pembeli | `Account/pesanan.html` | Pesanan Saya: tab Semua / Belum Bayar / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; Bayar (simulasi), Batalkan, Lacak, Pesanan Diterima, Nilai, Beli Lagi, Ajukan Pengembalian |
-| Pembeli | `Account/wishlist.html`, `alamat.html`, `notifikasi.html` | Wishlist, alamat (satu alamat utama), notifikasi otomatis dari trigger database |
-| Penjual | `Seller/ringkasan.html` | Kartu statistik: perlu diproses, dalam pengiriman, selesai & pendapatan bulan ini |
-| Penjual | `Seller/pesanan-masuk.html` | Tab Perlu Diproses / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; **Proses Pesanan** (paid → packed), **Input Resi** (packed → shipped), Lacak, Detail; badge jumlah di sidebar |
-| Penjual | `Seller/saldo.html`, `ulasan.html`, `pengaturan.html` | Saldo tersedia/tertahan + penarikan (simulasi, hanya 4 digit rekening disimpan), ulasan pembeli, pengaturan toko |
+| Pembeli | `Marketplace/keranjang.html`, `checkout.html` | Keranjang per toko (tabel `cart_items`), pilih alamat, ongkir per kg dan biaya layanan dari RPC `shipping_quote` + `buyer_fee_quote`, RPC `checkout` membuat satu pesanan per toko |
+| Pembeli | `Account/bayar.html?id=` | Bayar satu pesanan dengan QRIS (Edge Function `create-qris`, `check-payment`): gambar QR, hitung mundur, status lunas otomatis lewat Realtime |
+| Pembeli | `Account/pesanan.html` | Pesanan Saya: tab Semua / Belum Bayar / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; Bayar dengan QRIS, Batalkan, Lacak, Pesanan Diterima, Nilai, Beli Lagi, Ajukan Pengembalian |
+| Pembeli | `Account/lacak.html?id=` | Lacak paket untuk pembeli dan penjual (tabel `shipments`, `shipment_events`): status, nomor pelacakan, kurir, rute, perkiraan tiba, riwayat; diperbarui lewat Realtime |
+| Pembeli | `Account/setoran.html` | Setoran Saya (tabel `deposits`, sama dengan aplikasi mobile): catat setoran, foto bukti di bucket privat `deposit-photos`, ringkasan, riwayat |
+| Pembeli | `Account/wishlist.html`, `alamat.html`, `notifikasi.html` | Wishlist, alamat (kota dari daftar 119 kabupaten/kota, pin peta tidak wajib, satu alamat utama), notifikasi otomatis dari trigger database |
+| Penjual | `Seller/ringkasan.html` | Kartu statistik: perlu diproses, dalam pengiriman, selesai & pendapatan bulan ini (setelah biaya admin) |
+| Penjual | `Seller/pesanan-masuk.html` | Tab Perlu Diproses / Dikemas / Dikirim / Selesai / Dibatalkan / Pengembalian; **Proses Pesanan** (paid → packed), **Siap Dijemput Kurir LetCycle** (RPC `mark_ready_for_pickup`) atau **Pakai ekspedisi lain** dengan resi (packed → shipped), Lacak, Detail dengan rincian Subtotal, Biaya admin, dan Kamu terima; badge jumlah di sidebar |
+| Penjual | `Seller/tambah-produk.html`, `edit-produk.html` | Form produk: foto, berat (wajib untuk produk baru), kemasan Kecil/Sedang/Besar/ukuran sendiri, penjelasan berat terhitung, dan perkiraan "kamu terima" setelah biaya admin dari `app_settings` |
+| Penjual | `Seller/saldo.html`, `ulasan.html`, `pengaturan.html` | Saldo tersedia/tertahan + penarikan (Menunggu transfer / Sudah ditransfer / Ditolak; admin mentransfer manual), ulasan pembeli, pengaturan toko + kota asal dan titik penjemputan |
 | Admin | `AdminPanel/index.html` | Statistik: pengguna, toko aktif, produk aktif, pesanan & GMV bulan ini, sengketa |
 | Admin | `AdminPanel/pengguna.html`, `produk.html`, `pesanan.html` | Tangguhkan/aktifkan akun, turunkan/pulihkan produk (dengan alasan), setujui/tolak pengembalian |
+| Admin | `AdminPanel/penarikan.html` | Tab Menunggu / Selesai, salin nomor rekening, **Sudah Ditransfer** (wajib nomor referensi) atau **Tolak** (wajib alasan); jumlah yang menunggu tampil di sidebar |
+| Admin | `AdminPanel/pendapatan.html` | Biaya admin penjual, biaya layanan pembeli, total, dan pesanan selesai untuk hari ini, 7 hari, bulan ini, dan semua; ongkir dipisah |
+| Admin | `AdminPanel/tarif.html` | Tiga tarif ongkir per kg, biaya admin, dan biaya layanan, dengan contoh perhitungan (RPC `admin_update_fees`) |
+| Admin | `AdminPanel/kurir.html` | Cari pengguna, aktifkan/nonaktifkan kurir, jumlah tugas selesai |
 | Admin | `AdminPanel/berita.html`, `tps.html`, `kategori.html` | CRUD berita (sampul ke bucket `news-images`), lokasi TPS/bank sampah, kategori produk & harga sampah per kg |
 | Admin | `AdminPanel/laporan.html`, `log.html` | Ekspor CSV pesanan/produk, log aktivitas admin |
+| Kurir (uji) | `Kurir/index.html` | Hanya uji coba: tab Tersedia / Tugas Saya (RPC `courier_tasks`), Realtime dan **Muat ulang**. Menu **Mode Kurir (Uji)** di sidebar akun muncul bila `is_active_courier` = true dan `app_settings.payment_environment` = `sandbox` |
+| Kurir (uji) | `Kurir/tugas.html?id=` | Hanya uji coba: alamat, telepon, dan rute setelah tugas diambil; langkah pengiriman lewat RPC `courier_claim`, `courier_release`, `courier_update`. GPS langsung, kamera, dan push notification hanya di mobile |
 | Publik | `News/index.html`, `detail.html`; Dashboard; Lokasi | Berita terbaru di Dashboard, Maps dari `tps_locations`, harga sampah dari `waste_categories` |
 
-Alur status pesanan: `unpaid` → (Bayar) `paid` → (Proses Pesanan) `packed` → (Input Resi) `shipped` → (Pesanan Diterima) `completed` → (opsional, ≤7 hari) `return_requested` → admin: `returned` / kembali `completed`. Pesanan belum dibayar lewat 24 jam dibatalkan otomatis dan stok dikembalikan. Semua perubahan status lewat fungsi RPC, sehingga tidak bisa dilompati dari browser.
+Alur status pesanan: `unpaid` → (Bayar) `paid` → (Proses Pesanan) `packed` → (dijemput Kurir LetCycle, atau resi ekspedisi lain) `shipped` → (Pesanan Diterima) `completed` → (opsional, ≤7 hari) `return_requested` → admin: `returned` / kembali `completed`. Pesanan belum dibayar lewat 24 jam dibatalkan otomatis dan stok dikembalikan. Semua perubahan status lewat fungsi RPC, sehingga tidak bisa dilompati dari browser.
+
+### Migrasi bersama aplikasi mobile
+
+Web dan aplikasi mobile ([LetsCycle_Mobile](https://github.com/Zundeyru/LetsCycle_Mobile)) memakai database Supabase yang **sama**. File di `supabase/migrations/` adalah **salinan dari repo mobile sebagai dokumentasi**: semuanya sudah dijalankan dari sisi mobile dan **tidak perlu dijalankan ulang**. Perubahan skema baru ditulis di repo mobile, bukan di sini.
+
+> **Jangan jalankan ulang `supabase/setup.sql` pada proyek yang migrasi mobile-nya sudah dijalankan**: fungsi `checkout`, `seller_balance`, `pay_order`, dan `request_withdrawal` akan kembali ke versi lama (ongkir flat dan simulasi).
+
+Yang dipakai web dari migrasi itu: tabel `cities` dan `shop_locations`, `addresses.city_code/lat/lng`, pengaturan `app_settings`, RPC `shipping_quote` dan `buyer_fee_quote`, tabel `payments`, tabel `shipments` dan `shipment_events`, tabel `deposits` dengan bucket privat `deposit-photos`, serta status penarikan baru. Kunci Midtrans hanya ada di secret Edge Function; web cukup memakai publishable key.
+
+**Mencoba pembayaran (mode uji):** Checkout → halaman bayar menampilkan pita "MODE UJI" → **Salin tautan QR** → tempel di [Simulator QRIS Midtrans](https://simulator.sandbox.midtrans.com/v2/qris/index) → bayar di simulator → halaman web berubah sendiri menjadi "Pembayaran berhasil". Jangan memindai QR uji dengan e-wallet asli.
 
 **Uji di browser (Fase 5–8):**
 
-- [ ] Akun pembeli: tambah alamat → tambah produk ke keranjang (ikon keranjang di navbar ikut bertambah) → Checkout → Buat Pesanan → muncul di tab Belum Bayar → Bayar Sekarang.
-- [ ] Akun penjual: Pesanan Masuk menampilkan badge 1 → Proses Pesanan → Input Resi (JNE, JN0098123) → pembeli mendapat notifikasi "Pesanan dikirim".
+- [ ] Akun pembeli: tambah alamat (pilih kota dari daftar) → tambah produk ke keranjang (ikon keranjang di navbar ikut bertambah) → Checkout → Buat Pesanan → halaman bayar QRIS terbuka (beberapa toko: tab Belum Bayar, satu QR per pesanan).
+- [ ] Akun penjual: Pesanan Masuk menampilkan badge 1 → Proses Pesanan → Pakai ekspedisi lain (JNE, JN0098123) → pembeli mendapat notifikasi "Pesanan dikirim".
 - [ ] Pembeli: Pesanan Diterima → Nilai (bintang + ulasan) → ulasan tampil di detail produk dan di Ulasan Pembeli penjual.
 - [ ] Penjual: Saldo bertambah setelah pesanan selesai; Tarik Saldo melebihi saldo ditolak "Saldo tidak mencukupi."
 - [ ] Pembeli: Ajukan Pengembalian → admin menyetujui di Pesanan & Sengketa → status Dikembalikan + notifikasi.
 - [ ] Admin: turunkan produk → hilang dari Marketplace, penjual mendapat notifikasi; tangguhkan akun → akun itu tidak bisa checkout/menambah produk.
 - [ ] Admin: tulis & terbitkan berita dengan sampul → tampil di Dashboard dan `News/`; tambah lokasi TPS → tampil di Maps.
+- [ ] Admin: Penarikan → Sudah Ditransfer dengan nomor referensi → status berubah di Saldo penjual (web dan mobile); Tolak dengan alasan → saldo kembali.
+- [ ] Admin: ubah tarif → ongkir di Checkout pesanan berikutnya ikut berubah; pesanan lama tetap.
+- [ ] Admin: jadikan satu akun kurir → akun itu melihat menu **Mode Kurir (Uji)** di Akun Saya; akun biasa tidak.
+- [ ] Penjual: Siap Dijemput Kurir LetCycle → tugas muncul di tab Tersedia → kurir: Ambil Tugas → Paket Sudah Dijemput (pesanan pembeli menjadi Dikirim) → Tiba di Kota Transit (muncul di Lacak Paket tanpa muat ulang) → Mulai Antar → Gagal Diantar → Antar Ulang → Paket Terkirim → pembeli: Pesanan Diterima → saldo penjual bertambah.
+- [ ] Tugas yang diambil di web juga terlihat di Mode Kurir aplikasi mobile.
 - [ ] Laporan: unduh CSV pesanan dan produk; Log Aktivitas mencatat semua aksi admin.
 - [ ] Akun non-admin membuka `AdminPanel/` → kembali ke beranda dengan pesan "Tidak punya akses".
 

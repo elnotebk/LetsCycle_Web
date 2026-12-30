@@ -3,6 +3,9 @@ import { ProfileService } from "./ProfileService.js";
 import { ServiceError, translateAuthError } from "./ServiceError.js";
 import { SupabaseClient } from "./SupabaseClient.js";
 
+/** Tujuan tautan konfirmasi email (wajib didaftarkan di Supabase > Auth > URL Configuration). */
+const EMAIL_CONFIRMED_URL = new URL("../page/login.html?confirmed=1", import.meta.url).href;
+
 /**
  * Semua alur akun lewat Supabase Auth.
  *
@@ -31,12 +34,12 @@ export class AuthService {
      * database menyalinnya ke tabel profiles.
      * @returns {{ user: User, needsEmailConfirmation: boolean }}
      */
-    async register({ nama, email, password }, { emailRedirectTo } = {}) {
+    async register({ nama, email, password }) {
         const client = await this.#client();
         const { data, error } = await client.auth.signUp({
             email,
             password,
-            options: { data: { full_name: nama }, emailRedirectTo },
+            options: { data: { full_name: nama }, emailRedirectTo: EMAIL_CONFIRMED_URL },
         });
         if (error) throw translateAuthError(error);
 
@@ -45,6 +48,25 @@ export class AuthService {
             throw new ServiceError("Email sudah terdaftar. Silakan masuk.", { status: 409, code: "user_already_exists" });
         }
         return { user: User.fromSupabase(data.user), needsEmailConfirmation: data.session === null };
+    }
+
+    /**
+     * Konfirmasi pendaftaran dengan kode di email. type "email" sama dengan aplikasi mobile.
+     * Berhasil -> supabase-js langsung menyimpan session.
+     */
+    async verifySignupCode(email, code) {
+        const client = await this.#client();
+        const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "email" });
+        if (error) throw translateAuthError(error);
+        if (!data.user) throw new ServiceError("Kode belum bisa diperiksa. Coba lagi.", { status: 500 });
+        return this.#withProfile(data.user);
+    }
+
+    /** Mengirim ulang email konfirmasi (kode dan tautan cadangan). */
+    async resendSignupCode(email) {
+        const client = await this.#client();
+        const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: EMAIL_CONFIRMED_URL } });
+        if (error) throw translateAuthError(error);
     }
 
     /** Masuk dengan email dan password; supabase-js menyimpan JWT-nya otomatis. */

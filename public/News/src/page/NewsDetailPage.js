@@ -5,10 +5,14 @@ import { formatDate } from "../../../shared/utils/format.js";
 /** Detail berita (publik). Isi ditampilkan sebagai teks biasa (textContent), bukan HTML. */
 class NewsDetailPage {
     async init() {
-        const slug = new URLSearchParams(window.location.search).get("slug") ?? "";
+        const params = new URLSearchParams(window.location.search);
+        const slug = params.get("slug") ?? "";
+        const newsId = params.get("id") ?? "";
         let item = null;
         try {
-            item = /^[a-z0-9-]{3,160}$/.test(slug) ? await new NewsService().getBySlug(slug) : null;
+            const news = new NewsService();
+            if (/^[a-z0-9-]{3,160}$/.test(slug)) item = await news.getBySlug(slug);
+            else if (/^[1-9]\d{0,15}$/.test(newsId)) item = await news.getById(newsId);
         } catch (error) {
             showGuardError(error.message);
             return;

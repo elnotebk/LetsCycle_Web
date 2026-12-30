@@ -1,4 +1,5 @@
 import { AuthGuard } from "../../Dashboard/src/services/AuthGuard.js";
+import { AdminFinanceService } from "../../Dashboard/src/services/AdminFinanceService.js";
 import { NotificationService } from "../../Dashboard/src/services/SellerService.js";
 import { toast } from "../components/ToastComponent.js";
 import { el, revealPage, showGuardError } from "../utils/dom.js";
@@ -28,7 +29,10 @@ export class PageKit {
             if (!this.user) return false;
 
             this.#sidebar = { access, section, active };
-            if (access !== "admin") {
+            if (access === "admin") {
+                const waiting = await new AdminFinanceService().waitingWithdrawals().catch(() => 0);
+                if (waiting) this.#badges.withdrawals = waiting;
+            } else {
                 const unread = await new NotificationService().unreadCount().catch(() => 0);
                 if (unread) this.#badges.notifications = unread;
             }
@@ -42,8 +46,9 @@ export class PageKit {
         return true;
     }
 
-    /** Menggambar ulang sidebar (mis. setelah badge berubah). */
-    async refreshSidebar(badges = {}) {
+    /** Menggambar ulang sidebar (mis. setelah badge atau menu aktif berubah). */
+    async refreshSidebar(badges = {}, menu = {}) {
+        this.#sidebar = { ...this.#sidebar, ...menu };
         this.#badges = { ...this.#badges, ...badges };
         const { access, section, active } = this.#sidebar;
         if (access === "admin") new AdminSidebar().render(this.user, { active, badges: this.#badges });

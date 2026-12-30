@@ -5,6 +5,7 @@ import { el } from "../utils/dom.js";
  * penarikan saldo, dan CRUD admin.
  *
  * fields: [{ name, label, type: text|number|textarea|select|file|checkbox, value, options, required, hint, placeholder, maxlength }]
+ *         atau { name, control: { elements, value } } untuk kontrol buatan sendiri (mis. CityPinFields).
  * onSubmit(values, files) boleh melempar { fieldErrors: {name: pesan} } atau Error biasa.
  * Promise selesai dengan hasil onSubmit, atau null bila dibatalkan.
  */
@@ -19,7 +20,7 @@ export class FormDialog {
             if (description) header.append(el("p", "whitespace-pre-line text-[13px] leading-[1.6] text-[#5B6661]", description));
 
             const body = el("div", "grid gap-4 overflow-y-auto px-6 py-5");
-            for (const field of fields) body.append(FormDialog.#field(field));
+            for (const field of fields) body.append(...(field.control ? field.control.elements : [FormDialog.#field(field)]));
             const status = el("p", "rounded-[10px] bg-[#FBEDEC] px-3 py-2.5 text-[13px] font-semibold text-[#8F342F] empty:hidden", "", { role: "alert" });
             body.append(status);
 
@@ -40,6 +41,10 @@ export class FormDialog {
                 const values = {};
                 const files = {};
                 for (const field of fields) {
+                    if (field.control) {
+                        values[field.name] = field.control.value;
+                        continue;
+                    }
                     const input = form.elements[field.name];
                     if (field.type === "checkbox") values[field.name] = input.checked;
                     else if (field.type === "file") files[field.name] = input.files[0] ?? null;

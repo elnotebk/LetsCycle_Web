@@ -1,8 +1,10 @@
+import { CourierService } from "../../../Dashboard/src/services/CourierService.js";
 import { NotificationService } from "../../../Dashboard/src/services/SellerService.js";
 import { toast } from "../../../shared/components/ToastComponent.js";
 import { PageKit } from "../../../shared/layout/PageKit.js";
 import { button, el, icon } from "../../../shared/utils/dom.js";
 import { timeAgo } from "../../../shared/utils/format.js";
+import { notificationLink } from "../../../shared/utils/notificationLink.js";
 
 /** Notifikasi (dibuat otomatis oleh trigger database saat status pesanan / aksi admin terjadi). */
 class NotificationsPage {
@@ -11,6 +13,7 @@ class NotificationsPage {
     #list = el("div", "lc-card overflow-hidden");
     #rows = [];
     #filter = "all";
+    #courier = false; // boleh membuka Mode Kurir (uji) di web
 
     async init() {
         if (!(await this.#kit.start({ access: "auth", section: "account", active: "notifications" }))) return;
@@ -35,7 +38,9 @@ class NotificationsPage {
     async #load() {
         this.#list.replaceChildren(PageKit.loading(2));
         try {
+            const access = new CourierService().access().catch(() => ({ allowed: false }));
             this.#rows = await this.#notifications.list();
+            this.#courier = (await access).allowed;
             this.#render();
         } catch (error) {
             if (await this.#kit.guard.handleApiError(error)) return;
@@ -55,7 +60,8 @@ class NotificationsPage {
     /** Ikon & warna sesuai jenis kabar (pengiriman, pembayaran, penilaian, berita). */
     static #kind(title) {
         const text = String(title).toLowerCase();
-        if (text.includes("dikirim") || text.includes("dikemas")) return ["truck", "bg-[#E3EEF0] text-teal"];
+        if (text.includes("setoran")) return ["leaf", "bg-[#E8F0E2] text-[#2F6A38]"];
+        if (["dikirim", "dikemas", "paket", "kurir", "pengantaran"].some((word) => text.includes(word))) return ["truck", "bg-[#E3EEF0] text-teal"];
         if (text.includes("bayar") || text.includes("penarikan") || text.includes("dana")) return ["wallet", "bg-[#E8F0E2] text-[#2F6A38]"];
         if (text.includes("nilai") || text.includes("ulasan")) return ["star", "bg-[#FBEFD9] text-[#8A5A00]"];
         if (text.includes("berita")) return ["news", "bg-[#ECEFEA] text-[#5B6661]"];
@@ -64,10 +70,9 @@ class NotificationsPage {
     }
 
     #item(row) {
-        // Tautan hanya jalur internal (dicek juga oleh CHECK constraint di database).
-        const internal = typeof row.link === "string" && /^\/[A-Za-z0-9/_.?=&-]*$/.test(row.link);
-        const item = el(internal ? "a" : "div", `relative flex gap-3.5 border-b border-[#E1E8DC] px-5 py-4 last:border-b-0 ${row.read_at ? "bg-white" : "bg-[#F5F9F2]"} ${internal ? "hover:bg-[#F5F7F2]" : ""}`,
-            "", internal ? { href: new URL(`../../..${row.link}`, import.meta.url).href } : {});
+        const target = notificationLink(row, { courier: this.#courier });
+        const item = el(target ? "a" : "div", `relative flex gap-3.5 border-b border-[#E1E8DC] px-5 py-4 last:border-b-0 ${row.read_at ? "bg-white" : "bg-[#F5F9F2]"} ${target ? "hover:bg-[#F5F7F2]" : ""}`,
+            "", target ? { href: new URL(`../../..${target}`, import.meta.url).href } : {});
         const [iconName, tone] = NotificationsPage.#kind(row.title);
         const badge = el("span", `grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ${tone}`);
         badge.append(icon(iconName, "h-[18px] w-[18px]"));

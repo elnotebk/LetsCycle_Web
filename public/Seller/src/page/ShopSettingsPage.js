@@ -1,10 +1,12 @@
+import { ShopLocationService } from "../../../Dashboard/src/services/ShopLocationService.js";
 import { ShopService } from "../../../Dashboard/src/services/ShopService.js";
 import { toast } from "../../../shared/components/ToastComponent.js";
 import { PageKit } from "../../../shared/layout/PageKit.js";
-import { el, icon } from "../../../shared/utils/dom.js";
+import { button, el, icon } from "../../../shared/utils/dom.js";
 import { sellerBadges } from "./SellerShared.js";
+import { ShopLocationFields } from "./ShopLocationFields.js";
 
-/** Pengaturan Toko: ubah nama, kota, deskripsi (kolom shop_* di profiles). */
+/** Pengaturan Toko: ubah nama, kota asal, titik penjemputan, dan deskripsi. */
 class ShopSettingsPage {
     #kit = new PageKit();
     #shops = new ShopService();
@@ -12,6 +14,24 @@ class ShopSettingsPage {
     async init() {
         if (!(await this.#kit.start({ access: "shop", section: "shop", active: "settings" }))) return;
         sellerBadges(this.#kit);
+        await this.#load();
+    }
+
+    /** Form baru ditampilkan setelah lokasi tersimpan terbaca, supaya tidak pernah tertimpa nilai kosong. */
+    async #load() {
+        this.#kit.body.replaceChildren(PageKit.loading(2));
+        try {
+            const location = new ShopLocationFields();
+            const saved = await new ShopLocationService().get(this.#kit.user.id);
+            await location.set(saved, this.#kit.user.shopCity ?? "");
+            this.#render(location, !saved);
+        } catch (error) {
+            if (await this.#kit.guard.handleApiError(error)) return;
+            this.#kit.body.replaceChildren(PageKit.error(error.message, () => this.#load()));
+        }
+    }
+
+    #render(location, needsCity) {
         const user = this.#kit.user;
         const form = el("form", "lc-card lc-card-body grid grid-cols-2 gap-5 sm-down:grid-cols-1", "", { novalidate: true });
         const field = (name, label, value, { textarea = false, maxlength, hint = "" } = {}) => {
@@ -31,9 +51,10 @@ class ShopSettingsPage {
         identityText.append(el("strong", "text-[16px] text-ink", user.shopName ?? "Toko Saya"), el("span", "lc-chip w-fit bg-[#E8F0E2] text-[#2F6A38]", "Toko aktif"));
         identity.append(badge, identityText);
         form.append(identity);
+        if (needsCity) form.append(this.#cityNotice(location));
         form.append(
             field("shopName", "Nama toko (wajib)", user.shopName, { maxlength: 60, hint: "3–60 karakter, harus unik." }),
-            field("shopCity", "Kota (wajib)", user.shopCity, { maxlength: 60 }),
+            ...location.elements,
             field("shopDescription", "Deskripsi toko", user.shopDescription, { textarea: true, maxlength: 500 }),
         );
         const submit = el("button", "lc-btn-primary col-span-full w-fit justify-self-end sm-down:w-full", "Simpan Perubahan", { type: "submit" });
@@ -43,18 +64,19 @@ class ShopSettingsPage {
             const data = new FormData(form);
             const values = {
                 shopName: String(data.get("shopName")).trim().replace(/\s+/g, " "),
-                shopCity: String(data.get("shopCity")).trim(),
+                shopCity: location.city,
                 shopDescription: String(data.get("shopDescription")).trim(),
+                location: location.value,
             };
-            const errors = {};
+            const errors = location.errors();
             if (values.shopName.length < 3 || values.shopName.length > 60) errors.shopName = "Nama toko harus 3–60 karakter.";
-            if (values.shopCity.length < 2) errors.shopCity = "Kota wajib diisi.";
             form.querySelectorAll("[data-field-error]").forEach((node) => { node.textContent = errors[node.dataset.fieldError] ?? ""; });
             if (Object.keys(errors).length) return;
             submit.disabled = true;
             try {
                 await this.#shops.updateShop(user.id, values);
                 toast.show("Pengaturan toko tersimpan.");
+                form.querySelector("[data-city-notice]")?.remove();
                 this.#kit.user = (await this.#kit.guard.requireAuth()) ?? this.#kit.user;
                 await sellerBadges(this.#kit);
             } catch (error) {
@@ -64,7 +86,18 @@ class ShopSettingsPage {
                 submit.disabled = false;
             }
         });
-        this.#kit.body.append(form);
+        this.#kit.body.replaceChildren(form);
+    }
+
+    /** Toko lama tanpa kode kota: ongkir dari toko ini belum tentu bisa dihitung. */
+    #cityNotice(location) {
+        const notice = el("div", "col-span-full flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#F0D9A8] bg-[#FFF8E6] px-4 py-3", "", { "data-city-notice": true });
+        const text = el("div", "grid min-w-0 flex-1 gap-1");
+        text.append(el("span", "lc-chip w-fit bg-[#FBEFC9] text-[#7A5A00]", "Lengkapi kota"), el("p", "text-[13px] font-semibold text-[#7A5A00]", "Pilih kota asal dari daftar agar pembeli bisa checkout dari tokomu."));
+        const fix = button("Lengkapi kota", "primary", { size: "sm", icon: "pin" });
+        fix.addEventListener("click", () => location.focus());
+        notice.append(text, fix);
+        return notice;
     }
 }
 

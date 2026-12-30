@@ -35,6 +35,7 @@ const ICONS = {
     heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
     cart: '<circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>',
     plus: '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
+    chevron: '<polyline points="6 9 12 15 18 9"></polyline>',
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>',
 };
 
@@ -90,11 +91,15 @@ export class NavbarComponent {
         if (this.#header.dataset?.variant === "admin") {
             items.push(this.#pillLink(URLS.dashboard, "Lihat situs", ICONS.eye, "secondary"));
         } else if (this.#header.dataset && "sellButton" in this.#header.dataset) {
-            const sell = this.#pillLink(this.#sellUrl(user), "Jual Produk", ICONS.plus, "soft");
-            // Di layar HP header tidak muat: pill jual dipindah ke laci menu.
-            sell.classList.add("phone:hidden");
-            items.push(sell);
-            this.#syncDrawerSell(this.#sellUrl(user));
+            // Hanya penjual dengan toko aktif. Yang belum punya toko mendaftar lewat menu akun > Toko Saya.
+            const canSell = Boolean(user?.shopActive && !user.isSuspended);
+            if (canSell) {
+                const sell = this.#pillLink(URLS.addProduct, "Jual Produk", ICONS.plus, "soft");
+                // Di layar HP header tidak muat: pill jual dipindah ke laci menu.
+                sell.classList.add("phone:hidden");
+                items.push(sell);
+            }
+            this.#syncDrawerSell(canSell ? URLS.addProduct : null);
         }
         if (user) {
             const [wishlistCount, cartCount] = await Promise.all([
@@ -115,16 +120,6 @@ export class NavbarComponent {
             );
         }
         this.#root.replaceChildren(...items);
-    }
-
-    /** "+ Jual Produk": toko aktif -> Tambah Produk; belum punya toko -> Buka Toko; tamu -> login. next = Tambah Produk. */
-    #sellUrl(user) {
-        if (user?.shopActive) return URLS.addProduct;
-        const next = new URL(URLS.addProduct).pathname;
-        const url = new URL(user ? URLS.openShop : URLS.login);
-        url.searchParams.set("next", next);
-        if (!user) url.searchParams.set("reason", "auth");
-        return url.href;
     }
 
     #configureNavigation() {
@@ -149,15 +144,16 @@ export class NavbarComponent {
         const unread = await new NotificationService().unreadCount().catch(() => 0);
 
         const wrapper = this.#element("div", "relative");
-        const trigger = this.#element("button", "inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-teal hover:bg-[#F5F7F2] mobile:pr-1");
+        const trigger = this.#element("button", "inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full p-1 pr-2.5 text-teal transition-colors duration-200 hover:bg-[#E8F0E2] aria-expanded:bg-[#E8F0E2] mobile:pr-1");
         trigger.type = "button";
         trigger.setAttribute("aria-expanded", "false");
         trigger.setAttribute("aria-haspopup", "true");
         const avatar = this.#avatar(user, avatarUrl);
         avatar.setAttribute("aria-hidden", "true");
-        trigger.append(avatar, this.#element("span", "profile-name max-w-[140px] truncate text-[14px] font-bold text-ink xl-down:sr-only", user.displayName), this.#element("span", "sr-only", ", menu akun"));
+        trigger.append(avatar, this.#element("span", "profile-name sr-only", user.displayName), this.#element("span", "sr-only", ", menu akun"),
+            this.#icon(ICONS.chevron, "h-4 w-4 text-[#5B6661] mobile:hidden"));
 
-        const dropdown = this.#element("div", "absolute right-0 top-[calc(100%+10px)] z-40 w-[min(270px,calc(100vw-32px))] overflow-hidden rounded-[20px] border border-[#E1E8DC] bg-white text-ink shadow-[0_18px_40px_rgba(23,74,74,0.16)]");
+        const dropdown = this.#element("div", "nav-pop absolute right-0 top-[calc(100%+14px)] z-40 w-[min(270px,calc(100vw-32px))] overflow-hidden rounded-[20px] border border-[#E1E8DC] bg-white text-ink shadow-[0_18px_40px_rgba(23,74,74,0.16)]");
         dropdown.hidden = true;
         const head = this.#element("div", "grid gap-0.5 border-b border-[#E1E8DC] px-4 py-3.5");
         head.append(this.#element("strong", "truncate text-[14px] text-ink", user.displayName), this.#element("span", "truncate text-[12px] text-[#5B6661]", user.email));
@@ -234,19 +230,19 @@ export class NavbarComponent {
 
     /** Ikon bulat (wishlist/keranjang) dengan badge angka. */
     #iconLink(href, paths, label, count) {
-        const link = this.#link(href, "", "relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#E1E8DC] bg-[#F5F7F2] text-teal hover:bg-[#E8F0E2]");
+        const link = this.#link(href, "", "relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal transition-colors duration-200 hover:bg-[#E8F0E2]");
         link.setAttribute("aria-label", count ? `${label}, ${count}` : label);
         link.append(this.#icon(paths, "h-[18px] w-[18px]"));
-        if (count) link.append(this.#element("span", "lc-badge absolute -right-1 -top-1 bg-primary ring-2 ring-white", String(Math.min(count, 99))));
+        if (count) link.append(this.#element("span", "lc-badge absolute right-0 top-0 bg-primary ring-2 ring-white", String(Math.min(count, 99))));
         return link;
     }
 
     #pillLink(href, label, paths, tone) {
         const className = tone === "soft"
-            ? "inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#E8F0E2] px-4 text-[13px] font-bold text-[#2F6A38] hover:bg-[#DCE9D4] tablet:px-3"
+            ? "mr-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#3A7D44]/40 px-4 text-[13px] font-bold text-[#2F6A38] transition-colors duration-200 hover:border-[#3A7D44] hover:bg-[#E8F0E2] xl-down:min-w-[44px] xl-down:justify-center xl-down:px-0"
             : "lc-btn-secondary lc-btn-sm mobile:min-w-[44px] mobile:px-0";
         const link = this.#link(href, "", className);
-        link.append(this.#icon(paths, "h-4 w-4"), this.#element("span", "mobile:sr-only", label));
+        link.append(this.#icon(paths, "h-4 w-4"), this.#element("span", tone === "soft" ? "xl-down:sr-only" : "mobile:sr-only", label));
         return link;
     }
 
@@ -255,8 +251,12 @@ export class NavbarComponent {
         const nav = this.#header.querySelector("#site-drawer .main-nav");
         if (!nav) return;
         let link = nav.querySelector("[data-drawer-sell]");
+        if (!href) {
+            link?.remove();
+            return;
+        }
         if (!link) {
-            link = this.#link(href, "", "hidden min-h-[44px] items-center gap-2 rounded-[12px] bg-[#E8F0E2] px-3 py-3 text-[14px] font-bold text-[#2F6A38] phone:flex");
+            link = this.#link(href, "", "hidden min-h-[44px] items-center gap-2 rounded-full bg-[#E8F0E2] px-4 text-[14px] font-bold text-[#2F6A38] phone:flex");
             link.dataset.drawerSell = "";
             link.append(this.#icon(ICONS.plus, "h-4 w-4"), this.#element("span", "", "Jual Produk"));
             nav.append(link);

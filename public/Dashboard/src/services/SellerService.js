@@ -1,6 +1,6 @@
 import { ApiClient } from "../core/ApiClient.js";
 
-/** Saldo, penarikan (simulasi), dan ulasan untuk toko milik pengguna. */
+/** Saldo, penarikan (ditransfer manual oleh admin), dan ulasan untuk toko milik pengguna. */
 export class SellerService {
     #api;
 
@@ -18,8 +18,9 @@ export class SellerService {
         return this.#api.get("withdrawals", { query: { select: "*", order: "created_at.desc" } });
     }
 
-    requestWithdrawal(amount, bankName, accountNumber) {
-        return this.#api.post("rpc/request_withdrawal", { p_amount: amount, p_bank: bankName, p_account: accountNumber });
+    /** Saldo langsung dicadangkan; admin mentransfer lalu mencatat nomor referensi. */
+    requestWithdrawal({ amount, bank, account, holder }) {
+        return this.#api.post("rpc/request_withdrawal", { p_amount: amount, p_bank: bank, p_account: account, p_holder: holder || null });
     }
 
     /** Ulasan pembeli untuk produk toko ini. */

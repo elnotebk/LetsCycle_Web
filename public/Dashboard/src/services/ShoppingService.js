@@ -134,6 +134,8 @@ export class AddressService {
         const body = {
             label: values.label, recipient: values.recipient, phone: values.phone,
             full_address: values.full_address, city: values.city,
+            // Kota dari daftar (dasar ongkir) dan titik lokasi yang boleh kosong.
+            city_code: values.city_code, lat: values.pin?.lat ?? null, lng: values.pin?.lng ?? null,
         };
         if (values.is_default) await this.#clearDefault();
         body.is_default = Boolean(values.is_default);

@@ -9,6 +9,8 @@ const ACTIONS = {
     suspend_user: "Menangguhkan akun", activate_user: "Mengaktifkan akun",
     takedown_product: "Menurunkan produk", restore_product: "Memulihkan produk",
     approve_return: "Menyetujui pengembalian", reject_return: "Menolak pengembalian",
+    withdrawal_paid: "Mencatat transfer penarikan", withdrawal_rejected: "Menolak penarikan", update_fees: "Mengubah tarif & biaya",
+    activate_courier: "Mengaktifkan kurir", deactivate_courier: "Menonaktifkan kurir",
 };
 
 /** Log Aktivitas admin (tabel admin_logs, diisi trigger & fungsi RPC; hanya admin yang bisa membaca). */
@@ -27,7 +29,7 @@ class LogsPage {
                 log.profiles?.full_name ?? "Admin",
                 ACTIONS[log.action] ?? log.action,
                 twoLine(log.target_table, log.target_id ? `#${log.target_id}` : ""),
-                el("span", "text-[12px] text-[#5B6661] [overflow-wrap:anywhere]", Object.entries(log.detail ?? {}).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(" · ") || "-"),
+                el("span", "text-[12px] text-[#5B6661] [overflow-wrap:anywhere]", Object.entries(log.detail ?? {}).filter(([, value]) => value).map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : value}`).join(" · ") || "-"),
             ]), { minWidth: "min-w-[760px]" }));
         } catch (error) {
             if (await this.#kit.guard.handleApiError(error)) return;

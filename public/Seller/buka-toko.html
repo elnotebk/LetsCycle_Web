@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     <link rel="stylesheet" href="../assets/css/app.css">
     <script type="module" src="../shared/layout/chrome.js"></script>
     <script type="module" src="src/page/OpenShopPage.js"></script>
@@ -38,11 +40,7 @@
                         <input class="lc-input" id="shop-name" name="shopName" type="text" maxlength="60" placeholder="Contoh: Kriya Iqbal" required>
                         <span class="lc-field-error" id="shop-name-error" data-field-error="shopName"></span>
                     </div>
-                    <div class="lc-field">
-                        <label class="lc-label" for="shop-city">Kota (wajib)</label>
-                        <input class="lc-input" id="shop-city" name="shopCity" type="text" maxlength="60" placeholder="Contoh: Malang" required>
-                        <span class="lc-field-error" id="shop-city-error" data-field-error="shopCity"></span>
-                    </div>
+                    <div class="contents" data-shop-location></div>
                     <div class="lc-field col-span-full">
                         <label class="lc-label" for="shop-description">Deskripsi toko</label>
                         <textarea class="lc-input" id="shop-description" name="shopDescription" maxlength="500" placeholder="Ceritakan produk daur ulang yang kamu buat"></textarea>

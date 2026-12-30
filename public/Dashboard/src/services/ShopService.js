@@ -1,4 +1,5 @@
 import { ApiClient, ApiError } from "../core/ApiClient.js";
+import { ShopLocationService } from "./ShopLocationService.js";
 
 /**
  * Toko milik pengguna (kolom shop_* di tabel profiles).
@@ -6,13 +7,19 @@ import { ApiClient, ApiError } from "../core/ApiClient.js";
  */
 export class ShopService {
     #api;
+    #locations;
 
-    constructor(api = new ApiClient()) {
+    constructor(api = new ApiClient(), locations = new ShopLocationService(api)) {
         this.#api = api;
+        this.#locations = locations;
     }
 
-    /** Membuka toko: isi nama, kota, deskripsi, lalu shop_active = true (PATCH /rest/v1/profiles?id=eq.<uid>). */
-    async openShop(userId, { shopName, shopCity, shopDescription }) {
+    /**
+     * Membuka toko: isi nama, kota, deskripsi, lalu shop_active = true (PATCH /rest/v1/profiles?id=eq.<uid>).
+     * Lokasi disimpan lebih dulu supaya toko tidak pernah aktif tanpa kota asal pengiriman.
+     */
+    async openShop(userId, { shopName, shopCity, shopDescription, location }) {
+        await this.#locations.save(userId, location);
         return this.#update(userId, {
             shop_name: shopName,
             shop_city: shopCity,
@@ -22,7 +29,8 @@ export class ShopService {
     }
 
     /** Mengubah info toko (Pengaturan Toko). */
-    async updateShop(userId, { shopName, shopCity, shopDescription }) {
+    async updateShop(userId, { shopName, shopCity, shopDescription, location }) {
+        await this.#locations.save(userId, location);
         return this.#update(userId, { shop_name: shopName, shop_city: shopCity, shop_description: shopDescription });
     }
 

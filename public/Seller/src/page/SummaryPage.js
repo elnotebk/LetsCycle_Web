@@ -1,3 +1,4 @@
+import { ShopLocationService } from "../../../Dashboard/src/services/ShopLocationService.js";
 import { SellerService } from "../../../Dashboard/src/services/SellerService.js";
 import { ProductService } from "../../../Marketplace/src/services/ProductService.js";
 import { StatusChip } from "../../../shared/components/StatusChip.js";
@@ -23,6 +24,7 @@ class SummaryPage {
         const stats = el("div", "grid grid-cols-4 gap-4 lg-down:grid-cols-2 phone:grid-cols-1");
         stats.append(PageKit.loading(1));
         this.#kit.body.append(stats);
+        this.#remindCity();
 
         try {
             const products = new ProductService();
@@ -35,7 +37,7 @@ class SummaryPage {
                 statCard({ label: "Perlu diproses", value: String(counts?.paid ?? 0), note: "Maksimal 2 hari kerja", iconName: "clipboard", tone: "yellow" }),
                 statCard({ label: "Dalam pengiriman", value: String(counts?.shipped ?? 0), note: "Pesanan dikirim", iconName: "truck", tone: "teal" }),
                 statCard({ label: "Selesai bulan ini", value: String(counts?.completedThisMonth ?? 0), note: "Pesanan diterima pembeli", iconName: "check", tone: "green" }),
-                statCard({ label: "Pendapatan bulan ini", value: rupiah(counts?.revenueThisMonth ?? 0), note: "Belum termasuk ongkir", iconName: "wallet", tone: "green" }),
+                statCard({ label: "Pendapatan bulan ini", value: rupiah(counts?.revenueThisMonth ?? 0), note: "Setelah biaya admin, tanpa ongkir", iconName: "wallet", tone: "green" }),
             );
 
             const row = el("div", "grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-4 lg-down:grid-cols-1");
@@ -44,7 +46,7 @@ class SummaryPage {
                 el("span", "pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full border border-white/15", "", { "aria-hidden": "true" }),
                 el("h2", "text-[14px] font-semibold text-white/85", "Saldo"),
                 el("p", "font-serif text-[clamp(40px,4vw,56px)] leading-none", rupiah(balance?.available ?? 0)),
-                el("p", "text-[13px] text-white/80", `Dari pesanan selesai · tertahan ${rupiah(balance?.on_hold ?? 0)}`),
+                el("p", "text-[13px] text-white/80", `Setelah biaya admin · tertahan ${rupiah(balance?.on_hold ?? 0)}`),
             );
             const toBalance = el("a", "relative mt-2 inline-flex min-h-[44px] w-fit items-center gap-2 rounded-full bg-white px-5 text-[14px] font-bold text-teal hover:bg-[#F5F7F2]", "Saldo dan Penarikan →", { href: url("../../saldo.html") });
             saldo.append(toBalance);
@@ -70,6 +72,18 @@ class SummaryPage {
             if (await this.#kit.guard.handleApiError(error)) return;
             stats.replaceChildren(PageKit.error(error.message, () => window.location.reload()));
         }
+    }
+
+    /** Toko lama tanpa kota asal dari daftar: ingatkan, karena ongkirnya belum tentu bisa dihitung. */
+    async #remindCity() {
+        const location = await new ShopLocationService().get(this.#kit.user.id).catch(() => undefined);
+        if (location !== null) return; // sudah lengkap, atau gagal dibaca (halaman Pengaturan akan menampilkannya)
+        const notice = el("div", "flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#F0D9A8] bg-[#FFF8E6] px-4 py-3");
+        notice.append(
+            el("p", "min-w-0 flex-1 text-[13px] font-semibold text-[#7A5A00]", "Kota asal tokomu belum dipilih dari daftar, sehingga ongkir bisa gagal dihitung."),
+            linkButton("Lengkapi kota", url("../../pengaturan.html"), "primary", { icon: "pin", size: "sm" }),
+        );
+        this.#kit.body.prepend(notice);
     }
 }
 

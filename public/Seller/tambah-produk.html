@@ -77,6 +77,7 @@
                                         <span class="grid place-items-center rounded-l-[12px] border border-r-0 border-[#E1E8DC] bg-white px-3.5 text-[13px] font-bold text-[#5B6661]" aria-hidden="true">Rp</span>
                                         <input class="lc-input rounded-l-none" id="product-price" name="price" type="text" inputmode="numeric" placeholder="Contoh: 35000" required>
                                     </div>
+                                    <span class="text-[12px] font-semibold text-[#2F6A38] empty:hidden" data-fee-hint role="status"></span>
                                     <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-price-error" data-field-error="price"></span>
                                 </div>
                             </div>
@@ -88,9 +89,9 @@
                                     <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-stock-error" data-field-error="stock"></span>
                                 </div>
                                 <div class="grid content-start gap-1.5">
-                                    <label class="text-[13px] font-bold text-ink" for="product-weight">Berat (gram)</label>
+                                    <label class="text-[13px] font-bold text-ink" for="product-weight">Berat dalam gram (wajib)</label>
                                     <input class="lc-input" id="product-weight" name="weight_gram" type="text" inputmode="numeric" placeholder="Contoh: 450">
-                                    <span class="text-[12px] text-[#5B6661]">Dipakai untuk menghitung ongkos kirim.</span>
+                                    <span class="text-[12px] text-[#5B6661]">Berat setelah dikemas, untuk menghitung ongkir.</span>
                                     <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-weight-error" data-field-error="weight_gram"></span>
                                 </div>
                                 <div class="grid content-start gap-1.5">
@@ -99,6 +100,47 @@
                                     <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-sku-error" data-field-error="sku"></span>
                                 </div>
                             </div>
+
+                            <fieldset class="grid gap-3">
+                                <legend class="mb-1.5 text-[13px] font-bold text-ink">Kemasan</legend>
+                                <div class="grid grid-cols-4 gap-3 lg-down:grid-cols-2 phone:grid-cols-1">
+                                    <label class="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-[14px] border border-[#E1E8DC] px-3.5 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-[#E8F0E2]">
+                                        <input class="h-5 w-5 shrink-0 accent-[#3A7D44]" type="radio" name="package" value="small">
+                                        <span class="grid"><span class="text-[14px] font-bold text-ink">Kecil</span><span class="text-[12px] text-[#5B6661]">20×15×10 cm</span></span>
+                                    </label>
+                                    <label class="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-[14px] border border-[#E1E8DC] px-3.5 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-[#E8F0E2]">
+                                        <input class="h-5 w-5 shrink-0 accent-[#3A7D44]" type="radio" name="package" value="medium">
+                                        <span class="grid"><span class="text-[14px] font-bold text-ink">Sedang</span><span class="text-[12px] text-[#5B6661]">30×20×15 cm</span></span>
+                                    </label>
+                                    <label class="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-[14px] border border-[#E1E8DC] px-3.5 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-[#E8F0E2]">
+                                        <input class="h-5 w-5 shrink-0 accent-[#3A7D44]" type="radio" name="package" value="large">
+                                        <span class="grid"><span class="text-[14px] font-bold text-ink">Besar</span><span class="text-[12px] text-[#5B6661]">40×30×30 cm</span></span>
+                                    </label>
+                                    <label class="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-[14px] border border-[#E1E8DC] px-3.5 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-[#E8F0E2]">
+                                        <input class="h-5 w-5 shrink-0 accent-[#3A7D44]" type="radio" name="package" value="custom" checked>
+                                        <span class="grid"><span class="text-[14px] font-bold text-ink">Ukuran sendiri</span><span class="text-[12px] text-[#5B6661]">Isi panjang, lebar, tinggi</span></span>
+                                    </label>
+                                </div>
+                                <div class="grid grid-cols-3 gap-3 phone:grid-cols-1" data-custom-size>
+                                    <div class="grid content-start gap-1.5">
+                                        <label class="text-[13px] font-bold text-ink" for="product-length">Panjang (cm)</label>
+                                        <input class="lc-input" id="product-length" name="length_cm" type="text" inputmode="numeric" maxlength="3" placeholder="30">
+                                    </div>
+                                    <div class="grid content-start gap-1.5">
+                                        <label class="text-[13px] font-bold text-ink" for="product-width">Lebar (cm)</label>
+                                        <input class="lc-input" id="product-width" name="width_cm" type="text" inputmode="numeric" maxlength="3" placeholder="20">
+                                    </div>
+                                    <div class="grid content-start gap-1.5">
+                                        <label class="text-[13px] font-bold text-ink" for="product-height">Tinggi (cm)</label>
+                                        <input class="lc-input" id="product-height" name="height_cm" type="text" inputmode="numeric" maxlength="3" placeholder="15">
+                                    </div>
+                                </div>
+                                <span class="text-[12px] font-semibold leading-[1.4] text-[#A94442] empty:hidden" id="product-size-error" data-field-error="length_cm"></span>
+                                <div class="grid gap-0.5 rounded-[12px] bg-[#E8F0E2] px-4 py-3" data-charge-hint role="status" hidden>
+                                    <strong class="text-[14px] text-[#2F6A38]" data-charge-title></strong>
+                                    <span class="text-[12px] leading-[1.5] text-[#3F4A46]" data-charge-reason></span>
+                                </div>
+                            </fieldset>
 
                             <div class="grid gap-1.5">
                                 <label class="text-[13px] font-bold text-ink" for="product-description">Deskripsi (wajib)</label>

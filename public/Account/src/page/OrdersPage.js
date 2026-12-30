@@ -16,10 +16,12 @@ const TABS = [
 ];
 const PLACEHOLDER = new URL("../../../assets/img/product-placeholder.svg", import.meta.url).href;
 const SHOP_URL = (sellerId) => new URL(`../../../Marketplace/index.html?toko=${encodeURIComponent(sellerId)}`, import.meta.url).href;
+const PAY_URL = (orderId) => new URL(`../../bayar.html?id=${encodeURIComponent(orderId)}`, import.meta.url).href;
+const TRACK_URL = (orderId) => new URL(`../../lacak.html?id=${encodeURIComponent(orderId)}`, import.meta.url).href;
 const CART_URL = new URL("../../../Marketplace/keranjang.html", import.meta.url).href;
 const CHIPS = orderChipMap("buyer");
 
-/** Pesanan Saya. Alur status diubah lewat RPC: bayar, batal, terima, retur. */
+/** Pesanan Saya. Alur status diubah lewat RPC: batal, terima, retur. Pembayaran di bayar.html. */
 class OrdersPage {
     #kit = new PageKit();
     #orders = new OrderService();
@@ -103,9 +105,13 @@ class OrdersPage {
         const foot = el("div", "grid gap-4 bg-[#FAFBF8] px-5 py-4 md-down:grid-cols-1 grid-cols-[minmax(0,1fr)_auto] items-end");
         foot.append(this.#note(order));
         const right = el("div", "grid justify-items-end gap-3 md-down:justify-items-start");
+        const parts = el("dl", "grid w-full grid-cols-[auto_auto] justify-between gap-x-6 gap-y-1 text-[13px] text-[#5B6661]");
+        for (const [label, value] of [["Subtotal", order.subtotal], ["Ongkir", order.shippingFee], ["Biaya layanan", order.buyerFee]]) {
+            parts.append(el("dt", "", label), el("dd", "text-right", rupiah(value)));
+        }
         const total = el("p", "flex items-baseline gap-2 text-[14px] text-ink");
         total.append(document.createTextNode("Total Pesanan:"), el("strong", "font-serif text-[30px] font-normal leading-none text-teal", rupiah(order.total)));
-        right.append(total, this.#actions(order));
+        right.append(parts, total, this.#actions(order));
         foot.append(right);
 
         card.append(head, items, foot);
@@ -117,7 +123,7 @@ class OrdersPage {
         if (order.status === "unpaid") {
             note.append(el("p", "", `Bayar sebelum ${formatDateTime(order.payDeadline)}.`), el("p", "", "Pesanan dibatalkan otomatis jika melewati batas waktu."));
         } else if (order.status === "shipped") {
-            note.append(el("p", "", `Kurir ${order.courier ?? "-"} · Resi ${order.trackingNumber ?? "-"}.`), el("p", "", "Konfirmasi pesanan diterima agar dana diteruskan ke penjual."));
+            note.append(el("p", "", `${order.courier ?? "Kurir -"} · Resi ${order.trackingNumber ?? "-"}.`), el("p", "", "Konfirmasi pesanan diterima agar dana diteruskan ke penjual."));
         } else if (order.status === "completed") {
             const pending = order.items.filter((item) => item.productId && !order.reviewedProductIds.has(item.productId));
             if (pending.length) {
@@ -144,17 +150,21 @@ class OrdersPage {
         };
         switch (order.status) {
             case "unpaid":
-                add("Bayar Sekarang", "primary", (o) => this.#pay(o), "wallet");
+                group.append(linkButton("Bayar Sekarang", PAY_URL(order.id), "primary", { icon: "wallet" }));
                 add("Batalkan Pesanan", "danger", (o) => this.#cancel(o));
                 break;
             case "shipped":
-                add("Lacak Pesanan", "primary", (o) => this.#track(o), "truck");
+                group.append(linkButton("Lacak Pesanan", TRACK_URL(order.id), "primary", { icon: "truck" }));
                 add("Pesanan Diterima", "secondary", (o) => this.#complete(o));
                 break;
             case "completed":
                 if (order.items.some((item) => item.productId && !order.reviewedProductIds.has(item.productId))) add("Nilai", "primary", (o) => this.#review(o), "star");
                 add("Beli Lagi", "secondary", (o) => this.#buyAgain(o));
                 if (order.canReturn) add("Ajukan Pengembalian", "secondary", (o) => this.#requestReturn(o));
+                break;
+            case "packed": // nomor sudah ada = paket menunggu dijemput kurir
+                if (order.trackingNumber) group.append(linkButton("Lacak Pesanan", TRACK_URL(order.id), "primary", { icon: "truck" }));
+                add("Beli Lagi", "secondary", (o) => this.#buyAgain(o));
                 break;
             default:
                 add("Beli Lagi", "secondary", (o) => this.#buyAgain(o));
@@ -173,32 +183,12 @@ class OrdersPage {
         }
     }
 
-    async #pay(order) {
-        const ok = await ConfirmDialog.open({ title: "Bayar pesanan?", message: `Pembayaran ${rupiah(order.total)} untuk ${order.code} disimulasikan (tanpa uang sungguhan).`, confirmLabel: "Bayar Sekarang", danger: false });
-        if (!ok) return false;
-        const result = await this.#orders.pay(order.id);
-        if (result?.status === "cancelled") toast.show("Batas waktu pembayaran sudah lewat, pesanan dibatalkan.", "error");
-        else toast.show("Pembayaran berhasil. Penjual akan segera memproses pesananmu.");
-        return true;
-    }
-
     async #cancel(order) {
         const ok = await ConfirmDialog.open({ title: "Batalkan pesanan?", message: `Pesanan ${order.code} dibatalkan dan stok produk dikembalikan.`, confirmLabel: "Ya, batalkan" });
         if (!ok) return false;
         await this.#orders.cancel(order.id);
         toast.show("Pesanan dibatalkan.");
         return true;
-    }
-
-    async #track(order) {
-        await FormDialog.open({
-            title: `Lacak ${order.code}`,
-            description: `Kurir ${order.courier ?? "-"}, nomor resi ${order.trackingNumber ?? "-"}. Dikirim ${formatDateTime(order.shippedAt)}. Pelacakan kurir disimulasikan.`,
-            fields: [],
-            submitLabel: "Tutup",
-            onSubmit: () => true,
-        });
-        return false;
     }
 
     async #complete(order) {

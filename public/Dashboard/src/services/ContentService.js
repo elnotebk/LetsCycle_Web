@@ -26,8 +26,17 @@ export class NewsService {
         return this.#withCovers(await this.#api.get("news", { query }));
     }
 
-    async getBySlug(slug) {
-        const rows = await this.#api.get("news", { query: { select: "*", slug: `eq.${String(slug).slice(0, 160)}`, status: "eq.published" } });
+    getBySlug(slug) {
+        return this.#published({ slug: `eq.${String(slug).slice(0, 160)}` });
+    }
+
+    /** Notifikasi menyebut berita dengan id, bukan slug. */
+    getById(newsId) {
+        return this.#published({ id: `eq.${id(newsId)}` });
+    }
+
+    async #published(filter) {
+        const rows = await this.#api.get("news", { query: { select: "*", ...filter, status: "eq.published" } });
         const [item = null] = await this.#withCovers(rows);
         return item;
     }

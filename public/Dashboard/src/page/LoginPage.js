@@ -2,6 +2,7 @@ import { AuthGuard } from "../services/AuthGuard.js";
 import { AuthService } from "../services/AuthService.js";
 import { FormValidator } from "../validators/FormValidator.js";
 import { AuthFormPage } from "./AuthFormPage.js";
+import { PendingConfirmation } from "./PendingConfirmation.js";
 
 const SUCCESS_MESSAGE_MILLISECONDS = 1200;
 
@@ -49,11 +50,23 @@ export class LoginPage extends AuthFormPage {
         window.location.assign(AuthGuard.destinationFor(user, this.#params.get("next") ?? this.#params.get("redirect")));
     }
 
+    /** Email belum dikonfirmasi: buka halaman kode dan kirim kode baru (sama dengan mobile). */
+    onError(error) {
+        if (error.code !== "email_not_confirmed") {
+            super.onError(error);
+            return;
+        }
+        PendingConfirmation.open({
+            email: String(new FormData(this.form).get("email")).trim(),
+            next: this.#params.get("next") ?? this.#params.get("redirect"),
+        });
+    }
+
     async #showIncomingMessage() {
         // Tautan konfirmasi yang kedaluwarsa/rusak dikirim Supabase lewat hash URL.
         const hash = new URLSearchParams(window.location.hash.slice(1));
         if (hash.get("error")) {
-            this.setStatus("Tautan konfirmasi tidak valid atau sudah kedaluwarsa. Coba daftar atau masuk lagi.", "error");
+            this.setStatus("Tautan konfirmasi tidak valid atau sudah kedaluwarsa. Masuk lagi untuk meminta kode baru.", "error");
             return;
         }
 
@@ -62,12 +75,7 @@ export class LoginPage extends AuthFormPage {
             return;
         }
         if (this.#params.get("registered") === "1") {
-            this.setStatus(
-                this.#params.get("confirm") === "1"
-                    ? "Pendaftaran berhasil. Buka email Anda dan klik tautan konfirmasi, lalu masuk."
-                    : "Pendaftaran berhasil, silakan masuk.",
-                "success",
-            );
+            this.setStatus("Pendaftaran berhasil, silakan masuk.", "success");
             return;
         }
         const reason = REASON_MESSAGES[this.#params.get("reason")];

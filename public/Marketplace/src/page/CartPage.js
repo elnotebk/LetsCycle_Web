@@ -6,7 +6,6 @@ import { button, el, icon, linkButton, revealPage, showGuardError } from "../../
 import { rupiah } from "../../../shared/utils/format.js";
 
 const PLACEHOLDER = new URL("../../../assets/img/product-placeholder.svg", import.meta.url).href;
-const SHIPPING_PER_SHOP = 9000; // sama dengan fungsi checkout() di database (ongkir flat simulasi)
 
 /** Keranjang (tabel cart_items), dikelompokkan per toko. */
 class CartPage {
@@ -75,9 +74,9 @@ class CartPage {
             row.append(el("span", "", label), el("span", strong ? "font-serif text-[34px] font-normal leading-none text-teal" : "", value));
             summary.append(row);
         };
-        line(`Subtotal (${available.reduce((sum, item) => sum + item.qty, 0)} barang)`, rupiah(subtotal));
-        line(`Ongkir (${shops} toko × ${rupiah(SHIPPING_PER_SHOP)})`, rupiah(shops * SHIPPING_PER_SHOP));
-        line("Total", rupiah(subtotal + shops * SHIPPING_PER_SHOP), true);
+        line("Barang", `${available.reduce((sum, item) => sum + item.qty, 0)} dari ${shops} toko`);
+        line("Subtotal", rupiah(subtotal), true);
+        summary.append(el("p", "text-[12px] leading-[1.5] text-[#5B6661]", "Ongkir dan biaya layanan dihitung di Checkout sesuai alamatmu."));
         const checkout = linkButton("Lanjut ke Checkout", new URL("../../checkout.html", import.meta.url).href, "primary");
         if (available.length !== items.length) {
             checkout.classList.add("pointer-events-none", "opacity-60");

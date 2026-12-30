@@ -1,4 +1,5 @@
 import { AuthGuard } from "../../../Dashboard/src/services/AuthGuard.js";
+import { ShippingService } from "../../../Dashboard/src/services/ShippingService.js";
 import { FormValidator } from "../../../Dashboard/src/validators/FormValidator.js";
 import { IMAGE_RULES, ImageValidator } from "../../../Dashboard/src/validators/ImageValidator.js";
 import { CategoryService } from "../../../Marketplace/src/services/CategoryService.js";
@@ -7,10 +8,14 @@ import { ProductService } from "../../../Marketplace/src/services/ProductService
 import { ProductValidator, PRODUCT_LIMITS } from "../../../Marketplace/src/validators/ProductValidator.js";
 import { Flash } from "../../../shared/components/Flash.js";
 import { AccountSidebar } from "../../../shared/layout/AccountSidebar.js";
+import { rupiah } from "../../../shared/utils/format.js";
+import { PACKAGE_PRESETS, chargeableWeight, presetFor } from "../../../shared/utils/shipping.js";
 
 const PRODUCTS_URL = new URL("../../produk.html", import.meta.url).href;
 const PLACEHOLDER = new URL("../../../assets/img/product-placeholder.svg", import.meta.url).href;
 const PRICE_FORMAT = new Intl.NumberFormat("id-ID");
+const SIZE_FIELDS = ["length_cm", "width_cm", "height_cm"];
+const kg = (value) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg`;
 
 /**
  * Halaman Tambah / Ubah Produk (Week 12: File Upload & Storage).
@@ -30,6 +35,8 @@ export class ProductFormPage {
     #form = document.getElementById("product-form");
     #status = document.querySelector("[data-form-status]");
     #busy = false;
+    /** Persen biaya admin dan pembagi volume dari app_settings; null = belum terbaca, penjelasannya disembunyikan. */
+    #settings = null;
 
     constructor(guard = new AuthGuard(), categories = new CategoryService(), products = new ProductService(),
         publisher = new ProductPublishService(products)) {
@@ -55,6 +62,10 @@ export class ProductFormPage {
 
         this.#bindEvents();
         this.#refresh();
+        new ShippingService().settings().then((settings) => {
+            this.#settings = settings;
+            this.#refresh();
+        }).catch(() => {}); // form tetap bisa dipakai tanpa penjelasan biaya
         guardStatus.remove();
         document.querySelector("[data-protected-content]").hidden = false;
     }
@@ -83,6 +94,8 @@ export class ProductFormPage {
         fields.price.value = String(product.price);
         fields.stock.value = String(product.stock);
         fields.weight_gram.value = product.weightGram ?? "";
+        SIZE_FIELDS.forEach((name, index) => { fields[name].value = product.dimensions?.[index] ?? ""; });
+        fields.package.value = product.dimensions ? presetFor(product.dimensions) : "custom";
         fields.sku.value = product.sku ?? "";
         fields.description.value = product.description;
 
@@ -120,6 +133,14 @@ export class ProductFormPage {
             this.#addFiles(event.dataTransfer?.files ?? []);
         });
 
+        for (const radio of this.#form.elements.package) {
+            radio.addEventListener("change", () => { // sebelum "change" pada form, yang menggambar ulang
+                const preset = PACKAGE_PRESETS[radio.value];
+                if (preset) SIZE_FIELDS.forEach((name, index) => { this.#form.elements[name].value = preset[index]; });
+                FormValidator.renderErrors(this.#form, {}); // pesan ukuran lama tidak berlaku lagi
+            });
+        }
+
         this.#form.addEventListener("input", () => this.#refresh());
         this.#form.addEventListener("change", () => this.#refresh());
         this.#form.addEventListener("submit", (event) => this.#submit(event));
@@ -151,7 +172,8 @@ export class ProductFormPage {
     #refresh() {
         this.#renderPhotos();
         const formData = new FormData(this.#form);
-        const { values, errors } = ProductValidator.validate(formData);
+        const { values, errors } = this.#validate(formData);
+        this.#renderHints(values, errors);
         const name = String(formData.get("name") ?? "").trim();
 
         document.querySelector("[data-name-counter]").textContent = `${name.length} dari ${PRODUCT_LIMITS.nameMax} karakter`;
@@ -167,10 +189,40 @@ export class ProductFormPage {
         this.#renderChecklist([
             [!errors.name && !errors.category_id, "Nama dan kategori sudah diisi", "Nama dan kategori belum lengkap"],
             [Boolean(mainPhoto), "Foto utama sudah diunggah", "Foto utama belum dipilih"],
+            [!errors.weight_gram && !errors.length_cm, "Berat dan kemasan sudah sesuai", "Berat atau ukuran kemasan belum benar"],
             [!errors.price, "Harga sudah diisi", "Harga belum diisi"],
             [!errors.stock && !errors.description, "Stok dan deskripsi sudah diisi", "Stok atau deskripsi belum lengkap"],
             ...(invalidCount ? [[false, "", `${invalidCount} foto tidak memenuhi syarat (jenis atau ukuran)`]] : []),
         ]);
+    }
+
+    #validate(formData) {
+        return ProductValidator.validate(formData, { requireWeight: this.#mode === "create" });
+    }
+
+    /** Perkiraan biaya admin dan berat terhitung; angka yang ditagih tetap dihitung database. */
+    #renderHints(values, errors) {
+        document.querySelector("[data-custom-size]").hidden = this.#form.elements.package.value !== "custom";
+        const { adminFeePercent: percent = null, volumetricDivisor: divisor = null } = this.#settings ?? {};
+
+        const fee = Math.round((values.price * percent) / 100);
+        document.querySelector("[data-fee-hint]").textContent = percent === null || errors.price ? ""
+            : `Biaya admin ${percent.toLocaleString("id-ID")}% ${rupiah(fee)} · kamu terima ${rupiah(values.price - fee)}`;
+
+        const box = document.querySelector("[data-charge-hint]");
+        const sizes = SIZE_FIELDS.map((name) => values[name]);
+        const weight = values.weight_gram;
+        box.hidden = !divisor || Boolean(errors.length_cm) || (weight !== null && Boolean(errors.weight_gram));
+        if (box.hidden) return;
+        const hasSize = sizes.every(Boolean);
+        const { actualKg, volumeKg, billableKg } = chargeableWeight(weight, hasSize ? sizes : null, divisor);
+        const volume = `berat volume ${kg(volumeKg)} (${sizes.join("×")} ÷ ${PRICE_FORMAT.format(divisor)})`;
+        let reason = `Dari timbangan ${kg(actualKg)}, dibulatkan ke atas, minimal 1 kg. Isi kemasan agar perkiraannya lebih tepat.`;
+        if (weight === null && !hasSize) reason = "Isi berat dan kemasan. Tanpa keduanya ongkir dihitung minimal 1 kg.";
+        else if (hasSize && volumeKg > actualKg) reason = `Kemasannya besar: ${volume} lebih berat dari timbangan ${kg(actualKg)}. Dibulatkan ke atas, minimal 1 kg.`;
+        else if (hasSize) reason = `Timbangan ${kg(actualKg)} tidak lebih ringan dari ${volume}. Dibulatkan ke atas, minimal 1 kg.`;
+        document.querySelector("[data-charge-title]").textContent = `Dihitung ${billableKg} kg per barang`;
+        document.querySelector("[data-charge-reason]").textContent = reason;
     }
 
     #renderPhotos() {
@@ -215,7 +267,7 @@ export class ProductFormPage {
         event.preventDefault();
         if (this.#busy) return;
         const wantsDraft = event.submitter?.dataset.submit === "draft";
-        const { values, errors } = ProductValidator.validate(new FormData(this.#form));
+        const { values, errors } = this.#validate(new FormData(this.#form));
 
         // Validasi foto (padanan 'image' => 'required|image|max:2048').
         if (this.#photos.some((photo) => photo.error)) {

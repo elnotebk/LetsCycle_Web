@@ -1,13 +1,9 @@
 import { ImpactStat } from "../models/ImpactStat.js";
+import { HomeStatsService } from "../services/HomeStatsService.js";
 
 /** Owns dashboard scroll reveals, impact counts, and gallery controls. */
 export class DashboardInteractions {
-    #impactStats = {
-        waste: new ImpactStat({ value: 1240, suffix: " kg" }),
-        members: new ImpactStat({ value: 350, suffix: "+" }),
-        dropPoints: new ImpactStat({ value: 53 }),
-        funds: new ImpactStat({ value: 8.2, decimals: 1, prefix: "Rp ", suffix: " Jt" }),
-    };
+    #stats = new HomeStatsService();
 
     /** Binds the dashboard's reveal, count-up, and carousel interactions. */
     init() {
@@ -19,8 +15,16 @@ export class DashboardInteractions {
         const revealTargets = document.querySelectorAll("[data-reveal]");
         const impactSection = document.querySelector("[data-impact-section]");
         const counters = document.querySelectorAll("[data-impact-count]");
-        const animateCounters = () => {
-            counters.forEach((counter) => this.#animateImpactCount(counter));
+        const animateCounters = async () => {
+            const impact = await this.#stats.impact().catch(() => null);
+            if (!impact) return; // tidak terbaca: tanda "–" di HTML tetap tampil, bukan angka karangan
+            const stats = {
+                waste: new ImpactStat({ value: impact.waste, decimals: Number.isInteger(impact.waste) ? 0 : 1, suffix: " kg" }),
+                value: new ImpactStat({ value: impact.value, prefix: "Rp" }),
+                products: new ImpactStat({ value: impact.products }),
+                dropPoints: new ImpactStat({ value: impact.dropPoints }),
+            };
+            counters.forEach((counter) => this.#animateImpactCount(counter, stats[counter.dataset.impactCount]));
         };
 
         if (revealTargets.length && "IntersectionObserver" in window) {
@@ -45,8 +49,7 @@ export class DashboardInteractions {
         }
     }
 
-    #animateImpactCount(element) {
-        const stat = this.#impactStats[element.dataset.impactCount];
+    #animateImpactCount(element, stat) {
         if (!stat) return;
 
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

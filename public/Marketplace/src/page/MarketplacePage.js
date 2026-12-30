@@ -150,7 +150,10 @@ export class MarketplacePage {
   #initSearch() {
     const searchInput = document.getElementById("marketplace-search-input");
     if (!searchInput) return;
-    searchInput.value = this.#filter.search; // dari ?q= (kolom cari di navbar)
+    searchInput.value = this.#filter.search; // dari ?q= (pencarian di navbar)
+    // Datang dari pencarian: hasil langsung di atas, tanpa banner pembuka.
+    if (this.#filter.search) document.querySelector("[data-catalog-hero]").hidden = true;
+    this.#showSearchTitle();
 
     searchInput.addEventListener("input", (event) => {
       window.clearTimeout(this.#searchTimer);
@@ -158,9 +161,16 @@ export class MarketplacePage {
         const search = event.target.value.trim();
         if (search === this.#filter.search) return;
         this.#filter = { ...this.#filter, search };
+        this.#showSearchTitle();
         this.#loadProducts(); // GET /rest/v1/products?name=ilike.*<kata>*
       }, SEARCH_DELAY_MILLISECONDS);
     });
+  }
+
+  #showSearchTitle() {
+    const { search } = this.#filter;
+    document.querySelector("[data-catalog-eyebrow]").textContent = search ? "Hasil pencarian" : "Katalog pilihan";
+    document.getElementById("produk-title").textContent = search ? `"${search}"` : "Produk Pilihan";
   }
 
   /** Hapus produk milik sendiri: modal konfirmasi -> DELETE -> hapus foto -> muat ulang tanpa reload halaman. */

@@ -41,8 +41,8 @@ backend yang sama dengan aplikasi mobile.
 | `role:admin` middleware / Gate | `app_metadata.role` di JWT + fungsi `public.is_admin()` di policy |
 | Route group untuk admin | `AuthGuard.requireRole('admin')` (tampilan) + RLS/fungsi `require_admin()` (keamanan) |
 | Middleware khusus penjual | `AuthGuard.requireActiveShop()` + policy `is_active_seller()` |
-| Controller berlogika bisnis | Fungsi RPC: `checkout`, `pay_order`, `ship_order`, `complete_order`, `admin_set_product_status`, ... |
-| `php artisan migrate` / `db:seed` | Jalankan `supabase/setup.sql` lalu `supabase/seed.sql` di SQL Editor |
+| Controller berlogika bisnis | Fungsi RPC: `checkout`, `shipping_quote`, `ship_order`, `complete_order`, `admin_set_product_status`, ... |
+| `php artisan migrate` / `db:seed` | Jalankan `supabase/setup.sql` lalu `supabase/seed.sql` di SQL Editor (hanya untuk proyek kosong), lalu migrasi dari repo mobile |
 
 ## Mengapa role ada di `app_metadata`, bukan `user_metadata`?
 
@@ -61,7 +61,8 @@ Pengguna tersebut harus **keluar lalu masuk lagi** agar token barunya membawa ro
 | Laravel | LetCycle (Supabase) |
 |---|---|
 | `OrderController@store` dalam `DB::transaction()` | RPC `checkout(address_id)`: kunci stok (`for update`), satu pesanan per toko, kosongkan keranjang |
-| Method khusus `pay`, `ship`, `complete` | RPC `pay_order`, `process_order`, `ship_order`, `complete_order`, `request_return` (cek pelaku & status awal) |
+| Job/webhook pembayaran | Edge Function `create-qris`, `check-payment`, `midtrans-webhook` (kode di repo mobile) + tabel `payments` lewat Realtime |
+| Method khusus `ship`, `complete` | RPC `process_order`, `ship_order`, `complete_order`, `request_return` (cek pelaku & status awal) |
 | Event/Listener notifikasi | Trigger `orders_notify` & `admin_logs_notify` mengisi tabel `notifications` |
 | `Gate::define('admin')` + controller admin | RPC `admin_*` memanggil `require_admin()` lalu menulis `admin_logs` |
 | `Storage::delete($old)` saat ganti gambar | Avatar / sampul berita / foto produk lama dihapus setelah database berhasil diperbarui |

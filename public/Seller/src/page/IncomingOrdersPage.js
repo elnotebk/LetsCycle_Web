@@ -1,21 +1,24 @@
 import { orderChipMap } from "../../../Dashboard/src/models/Order.js";
 import { OrderService, SELLER_TABS } from "../../../Dashboard/src/services/OrderService.js";
+import { ShipmentService } from "../../../Dashboard/src/services/ShipmentService.js";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog.js";
 import { FormDialog, fieldErrors } from "../../../shared/components/FormDialog.js";
 import { StatusChip } from "../../../shared/components/StatusChip.js";
 import { toast } from "../../../shared/components/ToastComponent.js";
 import { PageKit } from "../../../shared/layout/PageKit.js";
-import { button, el, icon } from "../../../shared/utils/dom.js";
+import { button, el, icon, linkButton } from "../../../shared/utils/dom.js";
 import { formatDateTime, rupiah } from "../../../shared/utils/format.js";
 import { sellerBadges, statCard } from "./SellerShared.js";
 
 const CHIPS = orderChipMap("seller");
+const TRACK_URL = (orderId) => new URL(`../../../Account/lacak.html?id=${encodeURIComponent(orderId)}`, import.meta.url).href;
 const COURIERS = ["JNE", "J&T", "SiCepat", "AnterAja", "Pos Indonesia", "Kurir Toko"];
 
-/** Pesanan Masuk: proses (paid -> packed), input resi (packed -> shipped), lacak, detail. */
+/** Pesanan Masuk: proses (paid -> packed), jemput Kurir LetCycle atau resi ekspedisi lain, lacak, detail. */
 class IncomingOrdersPage {
     #kit = new PageKit();
     #orders = new OrderService();
+    #shipments = new ShipmentService();
     #tab = "paid";
     #search = "";
     #tabs = null;
@@ -25,7 +28,7 @@ class IncomingOrdersPage {
 
     async init() {
         if (!(await this.#kit.start({ access: "shop", section: "shop", active: "incoming" }))) return;
-        this.#kit.setSubtitle(`Proses pesanan pembeli untuk produk daur ulang milik Toko ${this.#kit.user.shopName}.`);
+        this.#kit.setSubtitle(`Proses pesanan pembeli untuk produk daur ulang milik ${this.#kit.user.shopName}.`);
 
         const search = el("label", "relative block");
         search.append(icon("search", "pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#5B6661]"));
@@ -72,7 +75,7 @@ class IncomingOrdersPage {
             statCard({ label: "Perlu diproses", value: counts?.paid ?? 0, note: "Maksimal 2 hari kerja", iconName: "clipboard", tone: "yellow" }),
             statCard({ label: "Dalam pengiriman", value: counts?.shipped ?? 0, note: `${counts?.packed ?? 0} siap dikirim`, iconName: "truck", tone: "teal" }),
             statCard({ label: "Selesai bulan ini", value: counts?.completedThisMonth ?? 0, iconName: "check", tone: "green" }),
-            statCard({ label: "Pendapatan bulan ini", value: rupiah(counts?.revenueThisMonth ?? 0), note: "Belum termasuk ongkir", iconName: "wallet", tone: "green" }),
+            statCard({ label: "Pendapatan bulan ini", value: rupiah(counts?.revenueThisMonth ?? 0), note: "Setelah biaya admin, tanpa ongkir", iconName: "wallet", tone: "green" }),
         );
     }
 
@@ -101,8 +104,10 @@ class IncomingOrdersPage {
         const status = el("td");
         status.append(StatusChip.create(order.status, CHIPS));
         const courier = el("td");
+        const awaiting = order.status === "packed" && order.trackingNumber; // nomor sudah dibuat, belum dijemput
         if (order.courier) courier.append(el("p", "font-bold text-ink", order.courier), el("p", "text-[12px] text-[#5B6661]", order.trackingNumber ?? ""));
         else courier.append(el("span", "text-[#5B6661]", "Belum ada"));
+        if (awaiting) courier.append(el("p", "mt-1 text-[12px] font-semibold text-[#7A5A00]", "Menunggu dijemput"));
         const actions = el("td", "text-right");
         actions.append(this.#action(order));
         row.append(info, el("td", "", order.buyerName), el("td", "whitespace-nowrap font-bold", rupiah(order.total)), status, courier, actions);
@@ -110,19 +115,22 @@ class IncomingOrdersPage {
     }
 
     #action(order) {
+        const group = el("div", "flex flex-wrap justify-end gap-2");
+        const add = (label, variant, handler, iconName = null) => {
+            const control = button(label, variant, { size: "sm", icon: iconName });
+            control.addEventListener("click", () => handler(control));
+            group.append(control);
+        };
         if (order.status === "paid") {
-            const control = button("Proses Pesanan", "primary", { size: "sm" });
-            control.addEventListener("click", () => this.#process(order, control));
-            return control;
+            add("Proses Pesanan", "primary", (control) => this.#process(order, control));
+        } else if (order.status === "packed" && !order.trackingNumber) {
+            add("Siap Dijemput Kurir LetCycle", "primary", (control) => this.#ready(order, control), "truck");
+            add("Pakai ekspedisi lain", "secondary", () => this.#ship(order));
+        } else if (["packed", "shipped"].includes(order.status)) {
+            group.append(linkButton("Lacak", TRACK_URL(order.id), "secondary", { size: "sm", icon: "truck" }));
         }
-        if (order.status === "packed") {
-            const control = button("Input Resi", "secondary", { size: "sm", icon: "truck" });
-            control.addEventListener("click", () => this.#ship(order));
-            return control;
-        }
-        const control = button(order.status === "shipped" ? "Lacak" : "Detail", "secondary", { size: "sm", icon: order.status === "shipped" ? "truck" : null });
-        control.addEventListener("click", () => this.#detail(order));
-        return control;
+        add("Detail", "secondary", () => this.#detail(order));
+        return group;
     }
 
     async #process(order, control) {
@@ -131,6 +139,19 @@ class IncomingOrdersPage {
         try {
             await this.#orders.process(order.id);
             toast.show(`${order.code} dipindahkan ke Dikemas.`);
+            await this.#load();
+        } catch (error) {
+            await this.#kit.fail(error);
+            control.disabled = false;
+        }
+    }
+
+    async #ready(order, control) {
+        if (!(await ConfirmDialog.open({ title: "Paket siap dijemput?", message: `Pastikan paket ${order.code} sudah dikemas rapi. Kurir LetCycle yang aktif akan diberi tahu untuk menjemput. Setelah ini pesanan tidak bisa dipindah ke ekspedisi lain.`, confirmLabel: "Siap Dijemput", danger: false }))) return;
+        control.disabled = true;
+        try {
+            const trackingNumber = await this.#shipments.markReady(order.id);
+            toast.show(`Kurir LetCycle sudah diberi tahu. Nomor pelacakan ${trackingNumber}.`);
             await this.#load();
         } catch (error) {
             await this.#kit.fail(error);
@@ -159,17 +180,43 @@ class IncomingOrdersPage {
     }
 
     async #detail(order) {
-        const lines = order.items.map((item) => `${item.name} × ${item.qty} = ${rupiah(item.price * item.qty)}`).join("\n");
         await FormDialog.open({
             title: order.code,
-            description: `${lines}\nOngkir ${rupiah(order.shippingFee)} · Total ${rupiah(order.total)}\n`
-                + `Pembeli: ${order.buyerName} · ${order.address.city ?? ""}\n`
-                + (order.courier ? `Kurir ${order.courier}, resi ${order.trackingNumber} (dikirim ${formatDateTime(order.shippedAt)})` : `Dipesan ${formatDateTime(order.createdAt)}`)
+            description: `Pembeli: ${order.buyerName}${order.address.city ? ` · ${order.address.city}` : ""}\n`
+                + (order.shippedAt ? `${order.courier ?? "Kurir -"}, resi ${order.trackingNumber ?? "-"} (dikirim ${formatDateTime(order.shippedAt)})` : `Dipesan ${formatDateTime(order.createdAt)}`)
                 + (order.returnReason ? `\nAlasan pengembalian: ${order.returnReason}` : ""),
-            fields: [],
+            fields: [{ name: "detail", control: { elements: this.#breakdown(order), value: null } }],
             submitLabel: "Tutup",
             onSubmit: () => true,
         });
+    }
+
+    /** Barang, lalu uang untuk penjual (Subtotal - Biaya admin = Kamu terima), lalu yang dibayar pembeli. */
+    #breakdown(order) {
+        const list = (rows) => {
+            const box = el("dl", "grid gap-2 text-[14px]");
+            for (const [label, value, strong] of rows) {
+                const row = el("div", `flex justify-between gap-4 ${strong ? "border-t border-[#E1E8DC] pt-2 font-bold text-ink" : "text-[#5B6661]"}`);
+                row.append(el("dt", "min-w-0 [overflow-wrap:anywhere]", label), el("dd", "shrink-0", value));
+                box.append(row);
+            }
+            return box;
+        };
+        const percent = order.adminFeePercent ? ` ${order.adminFeePercent.toLocaleString("id-ID")}%` : "";
+        const cancelled = ["cancelled", "returned"].includes(order.status);
+        const income = list([
+            ...order.items.map((item) => [`${item.name} × ${item.qty}`, rupiah(item.price * item.qty)]),
+            ["Subtotal", rupiah(order.subtotal), true],
+            [`Biaya admin${percent}`, `${order.adminFee ? "−" : ""}${rupiah(order.adminFee)}`],
+            ["Kamu terima", rupiah(cancelled ? 0 : order.sellerIncome), true],
+        ]);
+        const note = cancelled ? "Pesanan dibatalkan atau dikembalikan, jadi tidak ada dana yang masuk ke saldo."
+            : "Masuk ke saldo setelah pembeli menerima pesanan. Ongkir tidak dipotong biaya admin.";
+        const paid = el("section", "grid gap-2 rounded-[14px] bg-paper p-4");
+        paid.append(el("h3", "text-[13px] font-bold text-ink", "Dibayar pembeli"), list([
+            ["Subtotal", rupiah(order.subtotal)], ["Ongkir", rupiah(order.shippingFee)], ["Biaya layanan", rupiah(order.buyerFee)], ["Total", rupiah(order.total), true],
+        ]));
+        return [income, el("p", "text-[12px] text-[#5B6661]", note), paid];
     }
 }
 

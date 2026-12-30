@@ -42,6 +42,9 @@ export class Order {
             status: row.status,
             subtotal: row.subtotal,
             shippingFee: row.shipping_fee,
+            buyerFee: row.buyer_fee ?? 0, // 0 untuk pesanan sebelum ada biaya layanan
+            adminFee: row.admin_fee ?? 0, // dikunci saat pesanan dibuat; 0 untuk pesanan lama
+            adminFeePercent: Number(row.admin_fee_percent ?? 0),
             total: row.total,
             courier: row.courier,
             trackingNumber: row.tracking_number,
@@ -60,6 +63,11 @@ export class Order {
             items,
             reviewedProductIds: reviewed,
         });
+    }
+
+    /** Yang diterima penjual: ongkir dan biaya layanan tidak termasuk. */
+    get sellerIncome() {
+        return this.subtotal - this.adminFee;
     }
 
     /** Tenggat memberi nilai: 30 hari setelah selesai. */

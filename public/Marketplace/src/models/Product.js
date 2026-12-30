@@ -38,6 +38,8 @@ export class Product {
             price: row.price,
             stock: Number.isInteger(row.stock) ? row.stock : 0,
             weightGram: Number.isInteger(row.weight_gram) ? row.weight_gram : null,
+            /** [panjang, lebar, tinggi] cm, atau null bila belum diisi. */
+            dimensions: Number.isInteger(row.length_cm) ? [row.length_cm, row.width_cm, row.height_cm] : null,
             status: PRODUCT_STATUSES.includes(row.status) ? row.status : "active",
             takedownReason: isText(row.takedown_reason) ? row.takedown_reason : null,
             imagePath: row.image_path ?? null,
