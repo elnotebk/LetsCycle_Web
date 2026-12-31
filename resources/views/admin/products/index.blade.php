@@ -7,8 +7,7 @@
         <div>
             <h1 class="font-serif text-[32px] font-bold leading-tight text-teal mobile:text-[26px]">Kelola Produk</h1>
             <p class="mt-1 text-[14px] text-muted">
-                {{ $products->count() }} produk di database. Perubahan langsung tampil di halaman
-                <a class="font-semibold text-primary underline" href="/Marketplace/index.html">Marketplace</a>.
+                {{ $products->count() }} produk di database Laravel. Data ini dipakai REST API /api/v1. Produk di Marketplace dikelola lewat Toko dan Panel Admin.
             </p>
         </div>
         <a class="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-5 text-[14px] font-bold text-white transition-colors hover:bg-deep"

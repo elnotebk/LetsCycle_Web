@@ -10,8 +10,8 @@
 export const SUPABASE_URL = "https://plnajhhocslogobtsext.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7M0ksQFuI7ffWeWimGVTKA_agd_uk1p";
 
-/** Paket @supabase/supabase-js versi ES Module dari CDN (tanpa npm/bundler). Nomor versinya dikunci. */
-export const SUPABASE_JS_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
+/** Paket @supabase/supabase-js 2.121.0 (ES Module) yang disimpan lokal, tanpa CDN. Lisensi ada di folder yang sama. */
+export const SUPABASE_JS_CDN = new URL("../../../assets/vendor/supabase/supabase-js.js", import.meta.url).href;
 
 /** Nama bucket Storage (dipakai pada Fase B). */
 export const STORAGE_BUCKETS = Object.freeze({

@@ -79,12 +79,12 @@ class AdminLoginTest extends TestCase
         $this->get('/admin/products')->assertRedirect('/admin/login');
     }
 
-    public function test_csp_allows_supabase_and_its_cdn_only(): void
+    public function test_csp_allows_supabase_and_local_scripts_only(): void
     {
         $csp = $this->get('/admin/login')->headers->get('Content-Security-Policy');
 
         $this->assertStringContainsString("connect-src 'self' https://plnajhhocslogobtsext.supabase.co wss://plnajhhocslogobtsext.supabase.co;", $csp);
-        $this->assertStringContainsString('https://cdn.jsdelivr.net', $csp);
+        $this->assertStringContainsString("script-src 'self';", $csp);
         $this->assertStringContainsString('https://plnajhhocslogobtsext.supabase.co', $csp);
     }
 

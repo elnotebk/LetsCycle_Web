@@ -9,9 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 /** Menambahkan header keamanan ke setiap respons yang dibuat Laravel. */
 class SecurityHeaders
 {
-    /** Tempat supabase-js (ES Module) dimuat oleh halaman frontend. */
-    private const SUPABASE_JS_CDN = 'https://cdn.jsdelivr.net';
-
     /** Asal gambar QRIS dari Midtrans (sandbox untuk uji, api.midtrans.com untuk uang asli). */
     private const MIDTRANS_QR = 'https://api.sandbox.midtrans.com https://api.midtrans.com';
 
@@ -46,7 +43,7 @@ class SecurityHeaders
         $realtime = str_replace('https://', ' wss://', $supabase); // WebSocket Supabase Realtime (status bayar)
 
         return "default-src 'self'; "
-            ."script-src 'self' ".self::SUPABASE_JS_CDN.'; '
+            ."script-src 'self'; "
             ."style-src 'self' https://fonts.googleapis.com; "
             .'font-src https://fonts.gstatic.com; '
             ."img-src 'self' data: blob: https://*.tile.openstreetmap.org ".self::MIDTRANS_QR." {$supabase}; "
